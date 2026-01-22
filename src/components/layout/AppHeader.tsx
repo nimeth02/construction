@@ -1,4 +1,4 @@
-import { Bell, Search, Plus } from 'lucide-react';
+import { Bell, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SidebarTrigger } from '@/components/ui/sidebar';
@@ -13,6 +13,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { mockNotifications } from '@/data/mockData';
 import { Link } from 'react-router-dom';
+import { ThemeToggle } from '@/components/theme/ThemeToggle';
+import { CreateProjectDialog } from '@/components/projects/CreateProjectDialog';
 
 interface AppHeaderProps {
   title: string;
@@ -43,10 +45,9 @@ export function AppHeader({ title, subtitle }: AppHeaderProps) {
           />
         </div>
 
-        <Button size="sm" className="gap-2">
-          <Plus className="h-4 w-4" />
-          <span className="hidden sm:inline">New Project</span>
-        </Button>
+        <CreateProjectDialog />
+
+        <ThemeToggle />
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

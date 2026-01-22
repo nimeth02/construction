@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Plus, Search, Filter, LayoutGrid, List } from 'lucide-react';
+import { Search, Filter, LayoutGrid, List, Plus } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ProjectCard } from '@/components/projects/ProjectCard';
+import { CreateProjectDialog } from '@/components/projects/CreateProjectDialog';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Select,
@@ -92,10 +92,14 @@ const Projects = () => {
               </Button>
             </div>
 
-            <Button className="gap-2">
-              <Plus className="h-4 w-4" />
-              New Project
-            </Button>
+            <CreateProjectDialog 
+              trigger={
+                <Button className="gap-2">
+                  <Plus className="h-4 w-4" />
+                  New Project
+                </Button>
+              }
+            />
           </div>
         </div>
 
@@ -106,10 +110,14 @@ const Projects = () => {
             <p className="text-sm text-muted-foreground mt-1">
               Try adjusting your search or filter to find what you're looking for
             </p>
-            <Button className="mt-4 gap-2">
-              <Plus className="h-4 w-4" />
-              Create your first project
-            </Button>
+            <CreateProjectDialog
+              trigger={
+                <Button className="mt-4 gap-2">
+                  <Plus className="h-4 w-4" />
+                  Create your first project
+                </Button>
+              }
+            />
           </div>
         ) : (
           <div className={viewMode === 'grid' 

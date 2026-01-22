@@ -1,0 +1,204 @@
+import { useState } from 'react';
+import { Plus, Copy, Edit, Trash2, FileStack } from 'lucide-react';
+import { AppLayout } from '@/components/layout/AppLayout';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { toast } from 'sonner';
+
+interface WorkflowTemplate {
+  id: string;
+  name: string;
+  description: string;
+  stages: number;
+  tasks: number;
+  usageCount: number;
+  createdAt: Date;
+}
+
+const mockTemplates: WorkflowTemplate[] = [
+  {
+    id: 'tmpl-1',
+    name: 'Standard Residential',
+    description: 'Complete workflow for residential construction projects including design, permits, and construction phases.',
+    stages: 6,
+    tasks: 24,
+    usageCount: 12,
+    createdAt: new Date('2024-01-15'),
+  },
+  {
+    id: 'tmpl-2',
+    name: 'Commercial Building',
+    description: 'Enterprise workflow for commercial construction with extended review cycles.',
+    stages: 8,
+    tasks: 32,
+    usageCount: 5,
+    createdAt: new Date('2024-02-20'),
+  },
+  {
+    id: 'tmpl-3',
+    name: 'Quick Renovation',
+    description: 'Streamlined workflow for small renovation projects.',
+    stages: 4,
+    tasks: 12,
+    usageCount: 18,
+    createdAt: new Date('2024-03-10'),
+  },
+];
+
+const Templates = () => {
+  const [templates, setTemplates] = useState(mockTemplates);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [newTemplate, setNewTemplate] = useState({ name: '', description: '' });
+
+  const handleCreateTemplate = () => {
+    if (!newTemplate.name.trim()) {
+      toast.error('Please enter a template name');
+      return;
+    }
+
+    const template: WorkflowTemplate = {
+      id: `tmpl-${Date.now()}`,
+      name: newTemplate.name,
+      description: newTemplate.description,
+      stages: 0,
+      tasks: 0,
+      usageCount: 0,
+      createdAt: new Date(),
+    };
+
+    setTemplates([...templates, template]);
+    setNewTemplate({ name: '', description: '' });
+    setIsDialogOpen(false);
+    toast.success(`Template "${newTemplate.name}" created`);
+  };
+
+  const handleDuplicate = (template: WorkflowTemplate) => {
+    const duplicate: WorkflowTemplate = {
+      ...template,
+      id: `tmpl-${Date.now()}`,
+      name: `${template.name} (Copy)`,
+      usageCount: 0,
+      createdAt: new Date(),
+    };
+    setTemplates([...templates, duplicate]);
+    toast.success(`Template duplicated`);
+  };
+
+  const handleDelete = (templateId: string, templateName: string) => {
+    setTemplates(prev => prev.filter(t => t.id !== templateId));
+    toast.success(`Template "${templateName}" deleted`);
+  };
+
+  return (
+    <AppLayout title="Templates" subtitle="Manage workflow templates">
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <p className="text-muted-foreground">
+            Create and manage reusable workflow templates for quick project setup.
+          </p>
+          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <DialogTrigger asChild>
+              <Button className="gap-2">
+                <Plus className="h-4 w-4" />
+                New Template
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Create Template</DialogTitle>
+                <DialogDescription>
+                  Create a new workflow template for your projects.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-4 py-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="templateName">Template Name</Label>
+                  <Input
+                    id="templateName"
+                    placeholder="e.g., Standard Residential"
+                    value={newTemplate.name}
+                    onChange={(e) => setNewTemplate({ ...newTemplate, name: e.target.value })}
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="templateDesc">Description</Label>
+                  <Textarea
+                    id="templateDesc"
+                    placeholder="Describe the workflow..."
+                    value={newTemplate.description}
+                    onChange={(e) => setNewTemplate({ ...newTemplate, description: e.target.value })}
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setIsDialogOpen(false)}>Cancel</Button>
+                <Button onClick={handleCreateTemplate}>Create Template</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {templates.map((template) => (
+            <Card key={template.id} className="group hover:shadow-md transition-shadow">
+              <CardHeader>
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center gap-2">
+                    <FileStack className="h-5 w-5 text-primary" />
+                    <CardTitle className="text-lg">{template.name}</CardTitle>
+                  </div>
+                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-8 w-8"
+                      onClick={() => handleDuplicate(template)}
+                    >
+                      <Copy className="h-4 w-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-8 w-8"
+                      onClick={() => handleDelete(template.id, template.name)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+                <CardDescription className="line-clamp-2">
+                  {template.description}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-wrap gap-2">
+                  <Badge variant="secondary">{template.stages} stages</Badge>
+                  <Badge variant="secondary">{template.tasks} tasks</Badge>
+                  <Badge variant="outline">Used {template.usageCount} times</Badge>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    </AppLayout>
+  );
+};
+
+export default Templates;
