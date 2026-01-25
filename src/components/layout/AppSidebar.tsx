@@ -8,7 +8,11 @@ import {
   Settings, 
   Bell,
   FileStack,
-  HardHat
+  HardHat,
+  Shield,
+  UserCircle,
+  LogOut,
+  ChevronDown
 } from 'lucide-react';
 import {
   Sidebar,
@@ -23,25 +27,53 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { currentUser } from '@/data/mockData';
+import { Badge } from '@/components/ui/badge';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
+import { ROLE_INFO, Permission } from '@/types/auth';
 
-const mainNavItems = [
-  { title: 'Dashboard', icon: LayoutDashboard, href: '/' },
-  { title: 'Projects', icon: FolderKanban, href: '/projects' },
-  { title: 'Tasks', icon: ListTodo, href: '/tasks' },
+interface NavItem {
+  title: string;
+  icon: React.ComponentType<{ className?: string }>;
+  href: string;
+  requiredPermissions?: Permission[];
+}
+
+// Navigation items with permission requirements
+const mainNavItems: NavItem[] = [
+  { title: 'Dashboard', icon: LayoutDashboard, href: '/', requiredPermissions: ['projects:read_all'] },
+  { title: 'My Tasks', icon: ListTodo, href: '/my-tasks' },
+  { title: 'Projects', icon: FolderKanban, href: '/projects', requiredPermissions: ['projects:read_all'] },
+  { title: 'All Tasks', icon: ListTodo, href: '/tasks', requiredPermissions: ['tasks:read_all'] },
   { title: 'Notifications', icon: Bell, href: '/notifications' },
 ];
 
-const managementNavItems = [
-  { title: 'Departments', icon: Building2, href: '/departments' },
-  { title: 'Templates', icon: FileStack, href: '/templates' },
-  { title: 'Users', icon: Users, href: '/users' },
-  { title: 'Settings', icon: Settings, href: '/settings' },
+const managementNavItems: NavItem[] = [
+  { title: 'Departments', icon: Building2, href: '/departments', requiredPermissions: ['departments:update'] },
+  { title: 'Templates', icon: FileStack, href: '/templates', requiredPermissions: ['templates:update'] },
+  { title: 'Users', icon: Users, href: '/users', requiredPermissions: ['users:read'] },
+  { title: 'Settings', icon: Settings, href: '/settings', requiredPermissions: ['settings:view'] },
+];
+
+const superAdminNavItems: NavItem[] = [
+  { title: 'Role Management', icon: Shield, href: '/roles', requiredPermissions: ['users:manage_admins'] },
 ];
 
 export function AppSidebar() {
   const location = useLocation();
+  const { user, logout, hasAnyPermission } = useAuth();
+
+  if (!user) return null;
+
+  const roleInfo = ROLE_INFO[user.role];
 
   const isActive = (href: string) => {
     if (href === '/') {
@@ -50,28 +82,40 @@ export function AppSidebar() {
     return location.pathname.startsWith(href);
   };
 
+  const filterNavItems = (items: NavItem[]) => {
+    return items.filter(item => {
+      if (!item.requiredPermissions) return true;
+      return hasAnyPermission(item.requiredPermissions);
+    });
+  };
+
+  const visibleMainNav = filterNavItems(mainNavItems);
+  const visibleManagementNav = filterNavItems(managementNavItems);
+  const visibleSuperAdminNav = filterNavItems(superAdminNavItems);
+
   return (
     <Sidebar className="border-r border-sidebar-border">
       <SidebarHeader className="border-b border-sidebar-border p-4">
-        <Link to="/" className="flex items-center gap-3">
+        <Link to={user.role === 'USER' ? '/my-tasks' : '/'} className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary">
             <HardHat className="h-6 w-6 text-primary-foreground" />
           </div>
           <div className="flex flex-col">
-            <span className="text-lg font-bold text-sidebar-foreground">ConstructFlow</span>
+            <span className="text-lg font-bold text-sidebar-foreground">LevoHub</span>
             <span className="text-xs text-muted-foreground">Workflow Management</span>
           </div>
         </Link>
       </SidebarHeader>
 
       <SidebarContent>
+        {/* Main Navigation */}
         <SidebarGroup>
           <SidebarGroupLabel className="text-xs uppercase tracking-wide text-muted-foreground">
             Main
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {mainNavItems.map((item) => (
+              {visibleMainNav.map((item) => (
                 <SidebarMenuItem key={item.href}>
                   <SidebarMenuButton
                     asChild
@@ -91,46 +135,110 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarGroup>
-          <SidebarGroupLabel className="text-xs uppercase tracking-wide text-muted-foreground">
-            Management
-          </SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {managementNavItems.map((item) => (
-                <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton
-                    asChild
-                    className={cn(
-                      'transition-colors',
-                      isActive(item.href) && 'bg-sidebar-accent text-sidebar-accent-foreground'
-                    )}
-                  >
-                    <Link to={item.href}>
-                      <item.icon className="h-4 w-4" />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {/* Management Navigation - Only show if user has access to any items */}
+        {visibleManagementNav.length > 0 && (
+          <SidebarGroup>
+            <SidebarGroupLabel className="text-xs uppercase tracking-wide text-muted-foreground">
+              Management
+            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {visibleManagementNav.map((item) => (
+                  <SidebarMenuItem key={item.href}>
+                    <SidebarMenuButton
+                      asChild
+                      className={cn(
+                        'transition-colors',
+                        isActive(item.href) && 'bg-sidebar-accent text-sidebar-accent-foreground'
+                      )}
+                    >
+                      <Link to={item.href}>
+                        <item.icon className="h-4 w-4" />
+                        <span>{item.title}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
+
+        {/* Super Admin Navigation */}
+        {visibleSuperAdminNav.length > 0 && (
+          <SidebarGroup>
+            <SidebarGroupLabel className="text-xs uppercase tracking-wide text-muted-foreground">
+              System
+            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {visibleSuperAdminNav.map((item) => (
+                  <SidebarMenuItem key={item.href}>
+                    <SidebarMenuButton
+                      asChild
+                      className={cn(
+                        'transition-colors',
+                        isActive(item.href) && 'bg-sidebar-accent text-sidebar-accent-foreground'
+                      )}
+                    >
+                      <Link to={item.href}>
+                        <item.icon className="h-4 w-4" />
+                        <span>{item.title}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
       </SidebarContent>
 
       <SidebarFooter className="border-t border-sidebar-border p-4">
-        <div className="flex items-center gap-3">
-          <Avatar className="h-9 w-9">
-            <AvatarImage src={currentUser.avatar} alt={currentUser.name} />
-            <AvatarFallback className="bg-primary text-primary-foreground text-sm">
-              {currentUser.name.split(' ').map(n => n[0]).join('')}
-            </AvatarFallback>
-          </Avatar>
-          <div className="flex flex-col">
-            <span className="text-sm font-medium text-sidebar-foreground">{currentUser.name}</span>
-            <span className="text-xs text-muted-foreground capitalize">{currentUser.role}</span>
-          </div>
-        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className="flex w-full items-center gap-3 rounded-lg p-2 hover:bg-sidebar-accent transition-colors">
+              <Avatar className="h-9 w-9">
+                <AvatarImage src={user.avatar} alt={user.name} />
+                <AvatarFallback className="bg-primary text-primary-foreground text-sm">
+                  {user.name.split(' ').map(n => n[0]).join('')}
+                </AvatarFallback>
+              </Avatar>
+              <div className="flex flex-1 flex-col items-start">
+                <span className="text-sm font-medium text-sidebar-foreground">{user.name}</span>
+                <Badge 
+                  variant="outline" 
+                  className="text-[10px] px-1.5 py-0"
+                  style={{ 
+                    borderColor: roleInfo.color,
+                    color: roleInfo.color,
+                  }}
+                >
+                  {roleInfo.label}
+                </Badge>
+              </div>
+              <ChevronDown className="h-4 w-4 text-muted-foreground" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel>My Account</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link to="/profile" className="cursor-pointer">
+                <UserCircle className="mr-2 h-4 w-4" />
+                Profile
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem 
+              onClick={logout}
+              className="text-destructive focus:text-destructive cursor-pointer"
+            >
+              <LogOut className="mr-2 h-4 w-4" />
+              Sign out
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </SidebarFooter>
     </Sidebar>
   );
