@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Plus, Edit, Trash2, Mail, MoreHorizontal, Shield } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { PermissionGate } from '@/components/auth/RoleGuard';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

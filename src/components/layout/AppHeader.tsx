@@ -1,4 +1,4 @@
-import { Bell, Search } from 'lucide-react';
+import { Bell, Search, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SidebarTrigger } from '@/components/ui/sidebar';
@@ -15,6 +15,8 @@ import { mockNotifications } from '@/data/mockData';
 import { Link } from 'react-router-dom';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { CreateProjectDialog } from '@/components/projects/CreateProjectDialog';
+import { useAuth } from '@/contexts/AuthContext';
+import { PermissionGate } from '@/components/auth/RoleGuard';
 
 interface AppHeaderProps {
   title: string;
@@ -22,6 +24,7 @@ interface AppHeaderProps {
 }
 
 export function AppHeader({ title, subtitle }: AppHeaderProps) {
+  const { user, logout } = useAuth();
   const unreadCount = mockNotifications.filter(n => !n.isRead).length;
 
   return (
@@ -36,16 +39,22 @@ export function AppHeader({ title, subtitle }: AppHeaderProps) {
       </div>
 
       <div className="flex items-center gap-2 lg:gap-4">
-        <div className="relative hidden md:block">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            placeholder="Search projects..."
-            className="w-64 pl-9"
-          />
-        </div>
+        {/* Search - Only for Admin/Super Admin */}
+        <PermissionGate requiredPermissions={['projects:read_all']}>
+          <div className="relative hidden md:block">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              placeholder="Search projects..."
+              className="w-64 pl-9"
+            />
+          </div>
+        </PermissionGate>
 
-        <CreateProjectDialog />
+        {/* Create Project - Only for users with permission */}
+        <PermissionGate requiredPermissions={['projects:create']}>
+          <CreateProjectDialog />
+        </PermissionGate>
 
         <ThemeToggle />
 
@@ -78,6 +87,16 @@ export function AppHeader({ title, subtitle }: AppHeaderProps) {
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
+
+        {/* Mobile Logout Button */}
+        <Button 
+          variant="ghost" 
+          size="icon" 
+          className="lg:hidden"
+          onClick={logout}
+        >
+          <LogOut className="h-5 w-5" />
+        </Button>
       </div>
     </header>
   );
