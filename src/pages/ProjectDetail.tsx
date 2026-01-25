@@ -186,21 +186,23 @@ const ProjectDetail = () => {
           </TabsList>
 
           <TabsContent value="tasks" className="mt-4">
-            <ScrollArea className="w-full whitespace-nowrap pb-4">
-              <div className="flex gap-4">
-                {allStages.map((stage) => {
-                  const stageTasks = projectTasks.filter(t => t.stageId === stage.id);
-                  return (
-                    <StageColumn
-                      key={stage.id}
-                      stage={stage}
-                      tasks={stageTasks}
-                    />
-                  );
-                })}
-              </div>
-              <ScrollBar orientation="horizontal" />
-            </ScrollArea>
+            <div className="overflow-hidden -mx-4 lg:-mx-6 px-4 lg:px-6">
+              <ScrollArea className="w-full pb-4">
+                <div className="flex gap-4 min-w-max">
+                  {allStages.map((stage) => {
+                    const stageTasks = projectTasks.filter(t => t.stageId === stage.id);
+                    return (
+                      <StageColumn
+                        key={stage.id}
+                        stage={stage}
+                        tasks={stageTasks}
+                      />
+                    );
+                  })}
+                </div>
+                <ScrollBar orientation="horizontal" />
+              </ScrollArea>
+            </div>
           </TabsContent>
 
           <TabsContent value="timeline" className="mt-4">
