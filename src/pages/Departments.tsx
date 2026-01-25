@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Plus, Edit, Trash2, GripVertical, ChevronDown, ChevronRight } from 'lucide-react';
+import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -40,6 +41,59 @@ const Departments = () => {
         ? prev.filter(id => id !== deptId)
         : [...prev, deptId]
     );
+  };
+
+  const handleDragEnd = (result: DropResult) => {
+    const { destination, source, type } = result;
+
+    if (!destination) return;
+
+    if (
+      destination.droppableId === source.droppableId &&
+      destination.index === source.index
+    ) {
+      return;
+    }
+
+    // Dragging departments
+    if (type === 'department') {
+      const newDepartments = Array.from(departments);
+      const [removed] = newDepartments.splice(source.index, 1);
+      newDepartments.splice(destination.index, 0, removed);
+      
+      // Update order numbers
+      const reordered = newDepartments.map((dept, index) => ({
+        ...dept,
+        order: index + 1,
+      }));
+      
+      setDepartments(reordered);
+      toast.success('Department order updated');
+      return;
+    }
+
+    // Dragging stages within a department
+    if (type === 'stage') {
+      const deptId = source.droppableId.replace('stages-', '');
+      
+      setDepartments(prev => prev.map(dept => {
+        if (dept.id !== deptId) return dept;
+        
+        const newStages = Array.from(dept.stages);
+        const [removed] = newStages.splice(source.index, 1);
+        newStages.splice(destination.index, 0, removed);
+        
+        // Update order numbers
+        const reorderedStages = newStages.map((stage, index) => ({
+          ...stage,
+          order: index + 1,
+        }));
+        
+        return { ...dept, stages: reorderedStages };
+      }));
+      
+      toast.success('Stage order updated');
+    }
   };
 
   const handleAddDepartment = () => {
@@ -104,7 +158,7 @@ const Departments = () => {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <p className="text-muted-foreground">
-            Configure departments and their stages to define your workflow.
+            Configure departments and their stages to define your workflow. Drag to reorder.
           </p>
           <Dialog open={isAddDeptOpen} onOpenChange={setIsAddDeptOpen}>
             <DialogTrigger asChild>
@@ -139,123 +193,174 @@ const Departments = () => {
           </Dialog>
         </div>
 
-        <div className="space-y-4">
-          {departments.map((dept) => (
-            <Card key={dept.id}>
-              <Collapsible
-                open={expandedDepts.includes(dept.id)}
-                onOpenChange={() => toggleExpand(dept.id)}
+        <DragDropContext onDragEnd={handleDragEnd}>
+          <Droppable droppableId="departments" type="department">
+            {(provided) => (
+              <div
+                {...provided.droppableProps}
+                ref={provided.innerRef}
+                className="space-y-4"
               >
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <CollapsibleTrigger asChild>
-                      <div className="flex items-center gap-3 cursor-pointer">
-                        <GripVertical className="h-4 w-4 text-muted-foreground" />
-                        {expandedDepts.includes(dept.id) ? (
-                          <ChevronDown className="h-4 w-4" />
-                        ) : (
-                          <ChevronRight className="h-4 w-4" />
-                        )}
-                        <CardTitle className="text-lg">{dept.name}</CardTitle>
-                        <Badge variant="secondary">{dept.stages.length} stages</Badge>
-                      </div>
-                    </CollapsibleTrigger>
-                    <div className="flex items-center gap-2">
-                      <Button variant="ghost" size="icon">
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button 
-                        variant="ghost" 
-                        size="icon"
-                        onClick={() => handleDeleteDepartment(dept.id, dept.name)}
+                {departments.map((dept, deptIndex) => (
+                  <Draggable key={dept.id} draggableId={dept.id} index={deptIndex}>
+                    {(provided, snapshot) => (
+                      <Card
+                        ref={provided.innerRef}
+                        {...provided.draggableProps}
+                        className={`transition-shadow ${snapshot.isDragging ? 'shadow-lg ring-2 ring-primary/20' : ''}`}
                       >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CollapsibleContent>
-                  <CardContent className="pt-0">
-                    <div className="space-y-2 mb-4">
-                      {dept.stages.map((stage, index) => (
-                        <div
-                          key={stage.id}
-                          className="flex items-center justify-between rounded-lg border border-border bg-muted/30 p-3"
+                        <Collapsible
+                          open={expandedDepts.includes(dept.id)}
+                          onOpenChange={() => toggleExpand(dept.id)}
                         >
-                          <div className="flex items-center gap-3">
-                            <GripVertical className="h-4 w-4 text-muted-foreground" />
-                            <span className="text-sm font-medium text-muted-foreground">
-                              {index + 1}.
-                            </span>
-                            <span>{stage.name}</span>
-                            {stage.autoCreateNextTasks && (
-                              <Badge variant="outline" className="text-xs">Auto-advance</Badge>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <Button variant="ghost" size="icon" className="h-8 w-8">
-                              <Edit className="h-3 w-3" />
-                            </Button>
-                            <Button variant="ghost" size="icon" className="h-8 w-8">
-                              <Trash2 className="h-3 w-3" />
-                            </Button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                    <Dialog open={isAddStageOpen && selectedDeptId === dept.id} onOpenChange={(open) => {
-                      setIsAddStageOpen(open);
-                      if (open) setSelectedDeptId(dept.id);
-                    }}>
-                      <DialogTrigger asChild>
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          className="gap-2"
-                          onClick={() => setSelectedDeptId(dept.id)}
-                        >
-                          <Plus className="h-4 w-4" />
-                          Add Stage
-                        </Button>
-                      </DialogTrigger>
-                      <DialogContent>
-                        <DialogHeader>
-                          <DialogTitle>Add Stage to {dept.name}</DialogTitle>
-                          <DialogDescription>
-                            Create a new stage in this department's workflow.
-                          </DialogDescription>
-                        </DialogHeader>
-                        <div className="grid gap-4 py-4">
-                          <div className="grid gap-2">
-                            <Label htmlFor="stageName">Stage Name</Label>
-                            <Input
-                              id="stageName"
-                              placeholder="e.g., Drafting, Review"
-                              value={newStageName}
-                              onChange={(e) => setNewStageName(e.target.value)}
-                            />
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <Switch
-                              id="autoAdvance"
-                              checked={newStageAutoAdvance}
-                              onCheckedChange={setNewStageAutoAdvance}
-                            />
-                            <Label htmlFor="autoAdvance">Enable auto-advance</Label>
-                          </div>
-                        </div>
-                        <DialogFooter>
-                          <Button variant="outline" onClick={() => setIsAddStageOpen(false)}>Cancel</Button>
-                          <Button onClick={handleAddStage}>Add Stage</Button>
-                        </DialogFooter>
-                      </DialogContent>
-                    </Dialog>
-                  </CardContent>
-                </CollapsibleContent>
-              </Collapsible>
-            </Card>
-          ))}
-        </div>
+                          <CardHeader className="pb-3">
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-3">
+                                <div
+                                  {...provided.dragHandleProps}
+                                  className="cursor-grab active:cursor-grabbing p-1 hover:bg-muted rounded transition-colors"
+                                >
+                                  <GripVertical className="h-4 w-4 text-muted-foreground" />
+                                </div>
+                                <CollapsibleTrigger asChild>
+                                  <button className="flex items-center gap-2 hover:text-primary transition-colors">
+                                    {expandedDepts.includes(dept.id) ? (
+                                      <ChevronDown className="h-4 w-4" />
+                                    ) : (
+                                      <ChevronRight className="h-4 w-4" />
+                                    )}
+                                    <CardTitle className="text-lg">{dept.name}</CardTitle>
+                                  </button>
+                                </CollapsibleTrigger>
+                                <Badge variant="secondary">{dept.stages.length} stages</Badge>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Button variant="ghost" size="icon">
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                                <Button 
+                                  variant="ghost" 
+                                  size="icon"
+                                  onClick={() => handleDeleteDepartment(dept.id, dept.name)}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </div>
+                          </CardHeader>
+                          <CollapsibleContent>
+                            <CardContent className="pt-0">
+                              <Droppable droppableId={`stages-${dept.id}`} type="stage">
+                                {(stageProvided) => (
+                                  <div
+                                    {...stageProvided.droppableProps}
+                                    ref={stageProvided.innerRef}
+                                    className="space-y-2 mb-4 min-h-[20px]"
+                                  >
+                                    {dept.stages.map((stage, stageIndex) => (
+                                      <Draggable
+                                        key={stage.id}
+                                        draggableId={stage.id}
+                                        index={stageIndex}
+                                      >
+                                        {(stageProvided, stageSnapshot) => (
+                                          <div
+                                            ref={stageProvided.innerRef}
+                                            {...stageProvided.draggableProps}
+                                            className={`flex items-center justify-between rounded-lg border border-border bg-muted/30 p-3 transition-all ${
+                                              stageSnapshot.isDragging ? 'shadow-md ring-2 ring-primary/20 bg-muted/50' : ''
+                                            }`}
+                                          >
+                                            <div className="flex items-center gap-3">
+                                              <div
+                                                {...stageProvided.dragHandleProps}
+                                                className="cursor-grab active:cursor-grabbing p-1 hover:bg-background rounded transition-colors"
+                                              >
+                                                <GripVertical className="h-4 w-4 text-muted-foreground" />
+                                              </div>
+                                              <span className="text-sm font-medium text-muted-foreground">
+                                                {stageIndex + 1}.
+                                              </span>
+                                              <span>{stage.name}</span>
+                                              {stage.autoCreateNextTasks && (
+                                                <Badge variant="outline" className="text-xs">Auto-advance</Badge>
+                                              )}
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                              <Button variant="ghost" size="icon" className="h-8 w-8">
+                                                <Edit className="h-3 w-3" />
+                                              </Button>
+                                              <Button variant="ghost" size="icon" className="h-8 w-8">
+                                                <Trash2 className="h-3 w-3" />
+                                              </Button>
+                                            </div>
+                                          </div>
+                                        )}
+                                      </Draggable>
+                                    ))}
+                                    {stageProvided.placeholder}
+                                  </div>
+                                )}
+                              </Droppable>
+                              <Dialog open={isAddStageOpen && selectedDeptId === dept.id} onOpenChange={(open) => {
+                                setIsAddStageOpen(open);
+                                if (open) setSelectedDeptId(dept.id);
+                              }}>
+                                <DialogTrigger asChild>
+                                  <Button 
+                                    variant="outline" 
+                                    size="sm" 
+                                    className="gap-2"
+                                    onClick={() => setSelectedDeptId(dept.id)}
+                                  >
+                                    <Plus className="h-4 w-4" />
+                                    Add Stage
+                                  </Button>
+                                </DialogTrigger>
+                                <DialogContent>
+                                  <DialogHeader>
+                                    <DialogTitle>Add Stage to {dept.name}</DialogTitle>
+                                    <DialogDescription>
+                                      Create a new stage in this department's workflow.
+                                    </DialogDescription>
+                                  </DialogHeader>
+                                  <div className="grid gap-4 py-4">
+                                    <div className="grid gap-2">
+                                      <Label htmlFor="stageName">Stage Name</Label>
+                                      <Input
+                                        id="stageName"
+                                        placeholder="e.g., Drafting, Review"
+                                        value={newStageName}
+                                        onChange={(e) => setNewStageName(e.target.value)}
+                                      />
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                      <Switch
+                                        id="autoAdvance"
+                                        checked={newStageAutoAdvance}
+                                        onCheckedChange={setNewStageAutoAdvance}
+                                      />
+                                      <Label htmlFor="autoAdvance">Enable auto-advance</Label>
+                                    </div>
+                                  </div>
+                                  <DialogFooter>
+                                    <Button variant="outline" onClick={() => setIsAddStageOpen(false)}>Cancel</Button>
+                                    <Button onClick={handleAddStage}>Add Stage</Button>
+                                  </DialogFooter>
+                                </DialogContent>
+                              </Dialog>
+                            </CardContent>
+                          </CollapsibleContent>
+                        </Collapsible>
+                      </Card>
+                    )}
+                  </Draggable>
+                ))}
+                {provided.placeholder}
+              </div>
+            )}
+          </Droppable>
+        </DragDropContext>
       </div>
     </AppLayout>
   );
