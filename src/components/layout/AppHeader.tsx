@@ -1,4 +1,4 @@
-import { Bell, Search, LogOut } from 'lucide-react';
+import { Bell, Search, LogOut, Clock, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SidebarTrigger } from '@/components/ui/sidebar';
@@ -12,11 +12,37 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { mockNotifications } from '@/data/mockData';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { CreateProjectDialog } from '@/components/projects/CreateProjectDialog';
 import { useAuth } from '@/contexts/AuthContext';
 import { PermissionGate } from '@/components/auth/RoleGuard';
+import type { NotificationType } from '@/types';
+import { cn } from '@/lib/utils';
+
+const iconMap: Record<NotificationType, React.ComponentType<{ className?: string }>> = {
+  task_assigned: Bell,
+  task_completed: CheckCircle2,
+  deadline_reminder: Clock,
+  rework_request: AlertCircle,
+  system: Bell,
+};
+
+const colorMap: Record<NotificationType, string> = {
+  task_assigned: 'text-info',
+  task_completed: 'text-success',
+  deadline_reminder: 'text-warning',
+  rework_request: 'text-destructive',
+  system: 'text-muted-foreground',
+};
+
+const bgColorMap: Record<NotificationType, string> = {
+  task_assigned: 'bg-info/10',
+  task_completed: 'bg-success/10',
+  deadline_reminder: 'bg-warning/10',
+  rework_request: 'bg-destructive/10',
+  system: 'bg-muted',
+};
 
 interface AppHeaderProps {
   title: string;
@@ -25,7 +51,12 @@ interface AppHeaderProps {
 
 export function AppHeader({ title, subtitle }: AppHeaderProps) {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const unreadCount = mockNotifications.filter(n => !n.isRead).length;
+
+  const handleNotificationClick = (notificationId: string) => {
+    navigate('/notifications', { state: { highlightId: notificationId } });
+  };
 
   return (
     <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-4 border-b border-border bg-card/80 px-4 backdrop-blur-sm lg:px-6">
@@ -79,12 +110,33 @@ export function AppHeader({ title, subtitle }: AppHeaderProps) {
               </Link>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            {mockNotifications.slice(0, 3).map((notification) => (
-              <DropdownMenuItem key={notification.id} className="flex flex-col items-start gap-1 p-3">
-                <span className="font-medium">{notification.title}</span>
-                <span className="text-sm text-muted-foreground line-clamp-1">{notification.message}</span>
-              </DropdownMenuItem>
-            ))}
+            {mockNotifications.slice(0, 3).map((notification) => {
+              const Icon = iconMap[notification.type];
+              return (
+                <DropdownMenuItem 
+                  key={notification.id} 
+                  className={cn(
+                    "flex items-start gap-3 p-3 cursor-pointer",
+                    !notification.isRead && 'bg-primary/5'
+                  )}
+                  onClick={() => handleNotificationClick(notification.id)}
+                >
+                  <div className={cn(
+                    'flex h-8 w-8 shrink-0 items-center justify-center rounded-full mt-0.5',
+                    bgColorMap[notification.type]
+                  )}>
+                    <Icon className={cn('h-4 w-4', colorMap[notification.type])} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <span className="font-medium text-sm block">{notification.title}</span>
+                    <span className="text-xs text-muted-foreground line-clamp-1">{notification.message}</span>
+                  </div>
+                  {!notification.isRead && (
+                    <div className="h-2 w-2 rounded-full bg-primary shrink-0 mt-1" />
+                  )}
+                </DropdownMenuItem>
+              );
+            })}
           </DropdownMenuContent>
         </DropdownMenu>
 
