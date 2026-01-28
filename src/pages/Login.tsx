@@ -6,8 +6,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { HardHat, Eye, EyeOff, AlertCircle, Shield, Users, User } from 'lucide-react';
+import { Eye, EyeOff, AlertCircle, Shield, Users, User } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
+import levoLogoFull from '@/assets/levo-logo-full.png';
+import levoLogoIcon from '@/assets/levo-logo-icon.png';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -56,9 +58,11 @@ const Login = () => {
       {/* Header */}
       <header className="flex items-center justify-between p-4 lg:p-6">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary">
-            <HardHat className="h-6 w-6 text-primary-foreground" />
-          </div>
+          <img 
+            src={levoLogoIcon} 
+            alt="LEVO Design" 
+            className="h-10 w-10 object-contain"
+          />
           <span className="text-xl font-bold text-foreground">LevoHub</span>
         </div>
         <ThemeToggle />
@@ -68,11 +72,20 @@ const Login = () => {
       <main className="flex-1 flex items-center justify-center p-4">
         <div className="w-full max-w-md space-y-6">
           <Card className="border-border/50 shadow-xl">
-            <CardHeader className="space-y-1 text-center">
-              <CardTitle className="text-2xl font-bold">Welcome back</CardTitle>
-              <CardDescription>
-                Sign in to your account to continue
-              </CardDescription>
+            <CardHeader className="space-y-4 text-center">
+              <div className="flex justify-center">
+                <img 
+                  src={levoLogoFull} 
+                  alt="LEVO Design" 
+                  className="h-16 object-contain dark:brightness-0 dark:invert"
+                />
+              </div>
+              <div className="space-y-1">
+                <CardTitle className="text-2xl font-bold">Welcome back</CardTitle>
+                <CardDescription>
+                  Sign in to your account to continue
+                </CardDescription>
+              </div>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSubmit} className="space-y-4">
@@ -205,7 +218,7 @@ const Login = () => {
           </Card>
 
           <p className="text-center text-sm text-muted-foreground">
-            Construction Workflow Management System
+            LEVO Design – Construction Workflow Management
           </p>
         </div>
       </main>
