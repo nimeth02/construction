@@ -3,8 +3,7 @@ import {
   LayoutDashboard, 
   FolderKanban, 
   ListTodo, 
-  Users,
-  BarChart3,
+  Users, 
   Building2, 
   Settings, 
   Bell,
@@ -58,7 +57,6 @@ const mainNavItems: NavItem[] = [
 ];
 
 const managementNavItems: NavItem[] = [
-  { title: 'Performance Reports', icon: BarChart3, href: '/reports/task-performance', requiredPermissions: ['projects:read_all'] },
   { title: 'Departments', icon: Building2, href: '/departments', requiredPermissions: ['departments:update'] },
   { title: 'Templates', icon: FileStack, href: '/templates', requiredPermissions: ['templates:update'] },
   { title: 'Users', icon: Users, href: '/users', requiredPermissions: ['users:read'] },
