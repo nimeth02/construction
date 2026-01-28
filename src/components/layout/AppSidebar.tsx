@@ -8,12 +8,12 @@ import {
   Settings, 
   Bell,
   FileStack,
-  HardHat,
   Shield,
   UserCircle,
   LogOut,
   ChevronDown
 } from 'lucide-react';
+import levoLogoIcon from '@/assets/levo-logo-icon.png';
 import {
   Sidebar,
   SidebarContent,
@@ -97,9 +97,11 @@ export function AppSidebar() {
     <Sidebar className="border-r border-sidebar-border">
       <SidebarHeader className="border-b border-sidebar-border p-4">
         <Link to={user.role === 'USER' ? '/my-tasks' : '/'} className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary">
-            <HardHat className="h-6 w-6 text-primary-foreground" />
-          </div>
+          <img 
+            src={levoLogoIcon} 
+            alt="LEVO Design" 
+            className="h-10 w-10 object-contain"
+          />
           <div className="flex flex-col">
             <span className="text-lg font-bold text-sidebar-foreground">LevoHub</span>
             <span className="text-xs text-muted-foreground">Workflow Management</span>
