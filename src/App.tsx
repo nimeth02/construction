@@ -24,6 +24,7 @@ import Settings from "./pages/Settings";
 import Profile from "./pages/Profile";
 import RoleManagement from "./pages/RoleManagement";
 import NotFound from "./pages/NotFound";
+import TaskPerformanceReport from "./pages/TaskPerformanceReport";
 
 const queryClient = new QueryClient();
 
@@ -149,6 +150,17 @@ const App = () => (
                 element={
                   <RoleGuard requiredPermissions={['settings:view']}>
                     <Settings />
+                  </RoleGuard>
+                } 
+              />
+              <Route 
+                path="/reports/task-performance" 
+                element={
+                  <RoleGuard 
+                    allowedRoles={['SUPER_ADMIN', 'ADMIN']}
+                    redirectTo="/my-tasks"
+                  >
+                    <TaskPerformanceReport />
                   </RoleGuard>
                 } 
               />
