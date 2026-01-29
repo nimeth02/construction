@@ -294,12 +294,12 @@ export default function TaskPerformanceReport() {
 
               {/* Custom Date Range */}
               {timePeriod === 'custom' && (
-                <div className="flex gap-2">
+                <div className="flex gap-4">
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-foreground">From</label>
                     <Popover>
                       <PopoverTrigger asChild>
-                        <Button variant="outline" className="w-[140px] justify-start text-left font-normal">
+                        <Button variant="outline" className="w-[160px] justify-start text-left font-normal px-4">
                           <CalendarDays className="mr-2 h-4 w-4" />
                           {customDateRange.from ? format(customDateRange.from, 'MMM dd, yyyy') : 'Pick date'}
                         </Button>
@@ -322,7 +322,7 @@ export default function TaskPerformanceReport() {
                     <label className="text-sm font-medium text-foreground">To</label>
                     <Popover>
                       <PopoverTrigger asChild>
-                        <Button variant="outline" className="w-[140px] justify-start text-left font-normal">
+                        <Button variant="outline" className="w-[160px] justify-start text-left font-normal px-4">
                           <CalendarDays className="mr-2 h-4 w-4" />
                           {customDateRange.to ? format(customDateRange.to, 'MMM dd, yyyy') : 'Pick date'}
                         </Button>
