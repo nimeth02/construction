@@ -156,14 +156,7 @@ export const mockProjects: Project[] = [
   },
 ];
 
-// Mock Tasks - using recent dates for proper filtering
-const today = new Date();
-const formatDate = (daysAgo: number) => {
-  const date = new Date(today);
-  date.setDate(date.getDate() - daysAgo);
-  return date.toISOString().split('T')[0];
-};
-
+// Mock Tasks
 export const mockTasks: Task[] = [
   {
     id: 'task-1',
@@ -176,14 +169,14 @@ export const mockTasks: Task[] = [
     creatorId: 'user-1',
     creator: mockUsers[0],
     status: 'done',
-    dueDate: formatDate(-2), // 2 days from now
+    dueDate: '2024-01-20',
     priority: 'high',
     attachments: [],
     outcomeLabel: 'Floor Plan v1',
     isAutoCreated: false,
     prerequisiteTaskIds: [],
-    createdAt: formatDate(5), // 5 days ago
-    updatedAt: formatDate(2),
+    createdAt: '2024-01-15',
+    updatedAt: '2024-01-19',
   },
   {
     id: 'task-2',
@@ -196,13 +189,13 @@ export const mockTasks: Task[] = [
     creatorId: 'user-1',
     creator: mockUsers[0],
     status: 'in_progress',
-    dueDate: formatDate(-5), // 5 days from now
+    dueDate: '2024-02-01',
     priority: 'high',
     attachments: [],
     isAutoCreated: true,
     prerequisiteTaskIds: ['task-1'],
-    createdAt: formatDate(3), // 3 days ago
-    updatedAt: formatDate(1),
+    createdAt: '2024-01-20',
+    updatedAt: '2024-01-25',
   },
   {
     id: 'task-3',
@@ -215,13 +208,13 @@ export const mockTasks: Task[] = [
     creatorId: 'user-1',
     creator: mockUsers[0],
     status: 'pending',
-    dueDate: formatDate(-10), // 10 days from now
+    dueDate: '2024-02-05',
     priority: 'medium',
     attachments: [],
     isAutoCreated: false,
     prerequisiteTaskIds: ['task-1'],
-    createdAt: formatDate(3), // 3 days ago
-    updatedAt: formatDate(3),
+    createdAt: '2024-01-20',
+    updatedAt: '2024-01-20',
   },
   {
     id: 'task-4',
@@ -234,13 +227,13 @@ export const mockTasks: Task[] = [
     creatorId: 'user-1',
     creator: mockUsers[0],
     status: 'in_progress',
-    dueDate: formatDate(0), // today (overdue)
+    dueDate: '2024-01-28',
     priority: 'high',
     attachments: [],
     isAutoCreated: false,
     prerequisiteTaskIds: [],
-    createdAt: formatDate(6), // 6 days ago
-    updatedAt: formatDate(1),
+    createdAt: '2024-01-20',
+    updatedAt: '2024-01-26',
   },
   {
     id: 'task-5',
@@ -253,13 +246,13 @@ export const mockTasks: Task[] = [
     creatorId: 'user-1',
     creator: mockUsers[0],
     status: 'pending',
-    dueDate: formatDate(-7), // 7 days from now
+    dueDate: '2024-02-03',
     priority: 'medium',
     attachments: [],
     isAutoCreated: false,
     prerequisiteTaskIds: ['task-4'],
-    createdAt: formatDate(4), // 4 days ago
-    updatedAt: formatDate(4),
+    createdAt: '2024-01-22',
+    updatedAt: '2024-01-22',
   },
 ];
 

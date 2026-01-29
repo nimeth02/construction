@@ -23,8 +23,8 @@ import Users from "./pages/Users";
 import Settings from "./pages/Settings";
 import Profile from "./pages/Profile";
 import RoleManagement from "./pages/RoleManagement";
-import TaskPerformanceReport from "./pages/TaskPerformanceReport";
 import NotFound from "./pages/NotFound";
+import TaskPerformanceReport from "./pages/TaskPerformanceReport";
 
 const queryClient = new QueryClient();
 
@@ -153,8 +153,6 @@ const App = () => (
                   </RoleGuard>
                 } 
               />
-
-              {/* Reports - Admin & Super Admin */}
               <Route 
                 path="/reports/task-performance" 
                 element={

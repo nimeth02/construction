@@ -3,7 +3,8 @@ import {
   LayoutDashboard, 
   FolderKanban, 
   ListTodo, 
-  Users, 
+  Users,
+  BarChart3,
   Building2, 
   Settings, 
   Bell,
@@ -11,8 +12,7 @@ import {
   Shield,
   UserCircle,
   LogOut,
-  ChevronDown,
-  BarChart3
+  ChevronDown
 } from 'lucide-react';
 import levoLogoIcon from '@/assets/levo-logo-icon.png';
 import {
@@ -58,14 +58,11 @@ const mainNavItems: NavItem[] = [
 ];
 
 const managementNavItems: NavItem[] = [
+  { title: 'Performance Reports', icon: BarChart3, href: '/reports/task-performance', requiredPermissions: ['projects:read_all'] },
   { title: 'Departments', icon: Building2, href: '/departments', requiredPermissions: ['departments:update'] },
   { title: 'Templates', icon: FileStack, href: '/templates', requiredPermissions: ['templates:update'] },
   { title: 'Users', icon: Users, href: '/users', requiredPermissions: ['users:read'] },
   { title: 'Settings', icon: Settings, href: '/settings', requiredPermissions: ['settings:view'] },
-];
-
-const reportsNavItems: NavItem[] = [
-  { title: 'Task Performance', icon: BarChart3, href: '/reports/task-performance', requiredPermissions: ['tasks:read_all'] },
 ];
 
 const superAdminNavItems: NavItem[] = [
@@ -96,7 +93,6 @@ export function AppSidebar() {
 
   const visibleMainNav = filterNavItems(mainNavItems);
   const visibleManagementNav = filterNavItems(managementNavItems);
-  const visibleReportsNav = filterNavItems(reportsNavItems);
   const visibleSuperAdminNav = filterNavItems(superAdminNavItems);
 
   return (
@@ -152,35 +148,6 @@ export function AppSidebar() {
             <SidebarGroupContent>
               <SidebarMenu>
                 {visibleManagementNav.map((item) => (
-                  <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton
-                      asChild
-                      className={cn(
-                        'transition-colors',
-                        isActive(item.href) && 'bg-sidebar-accent text-sidebar-accent-foreground'
-                      )}
-                    >
-                      <Link to={item.href}>
-                        <item.icon className="h-4 w-4" />
-                        <span>{item.title}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        )}
-
-        {/* Reports Navigation */}
-        {visibleReportsNav.length > 0 && (
-          <SidebarGroup>
-            <SidebarGroupLabel className="text-xs uppercase tracking-wide text-muted-foreground">
-              Reports
-            </SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {visibleReportsNav.map((item) => (
                   <SidebarMenuItem key={item.href}>
                     <SidebarMenuButton
                       asChild
