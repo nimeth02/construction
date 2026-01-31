@@ -7,6 +7,7 @@ import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { AuthGuard, PublicGuard } from "@/components/auth/AuthGuard";
 import { RoleGuard } from "@/components/auth/RoleGuard";
+import { PWAProvider } from "@/components/pwa";
 
 // Pages
 import Login from "./pages/Login";
@@ -33,19 +34,20 @@ const App = () => (
     <ThemeProvider defaultTheme="system" storageKey="levohub-theme">
       <AuthProvider>
         <TooltipProvider>
-          <Toaster />
-          <Sonner />
-          <BrowserRouter>
-            <Routes>
-              {/* Public Routes */}
-              <Route 
-                path="/login" 
-                element={
-                  <PublicGuard>
-                    <Login />
-                  </PublicGuard>
-                } 
-              />
+          <PWAProvider>
+            <Toaster />
+            <Sonner />
+            <BrowserRouter>
+              <Routes>
+                {/* Public Routes */}
+                <Route 
+                  path="/login" 
+                  element={
+                    <PublicGuard>
+                      <Login />
+                    </PublicGuard>
+                  } 
+                />
               <Route path="/unauthorized" element={<Unauthorized />} />
 
               {/* Protected Routes - All Roles */}
@@ -179,6 +181,7 @@ const App = () => (
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>
+          </PWAProvider>
         </TooltipProvider>
       </AuthProvider>
     </ThemeProvider>
