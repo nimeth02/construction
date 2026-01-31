@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { PageHeader } from '@/components/common';
 import {
   Dialog,
   DialogContent,
@@ -156,42 +157,42 @@ const Departments = () => {
   return (
     <AppLayout title="Departments" subtitle="Manage departments and workflow stages">
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <p className="text-muted-foreground">
-            Configure departments and their stages to define your workflow. Drag to reorder.
-          </p>
-          <Dialog open={isAddDeptOpen} onOpenChange={setIsAddDeptOpen}>
-            <DialogTrigger asChild>
-              <Button className="gap-2">
-                <Plus className="h-4 w-4" />
-                Add Department
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Add Department</DialogTitle>
-                <DialogDescription>
-                  Create a new department for your workflow.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-4 py-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="deptName">Department Name</Label>
-                  <Input
-                    id="deptName"
-                    placeholder="e.g., Design, Construction"
-                    value={newDeptName}
-                    onChange={(e) => setNewDeptName(e.target.value)}
-                  />
+        <PageHeader
+          description="Configure departments and their stages to define your workflow. Drag to reorder."
+          actions={
+            <Dialog open={isAddDeptOpen} onOpenChange={setIsAddDeptOpen}>
+              <DialogTrigger asChild>
+                <Button className="gap-2">
+                  <Plus className="h-4 w-4" />
+                  Add Department
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Add Department</DialogTitle>
+                  <DialogDescription>
+                    Create a new department for your workflow.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                  <div className="grid gap-2">
+                    <Label htmlFor="deptName">Department Name</Label>
+                    <Input
+                      id="deptName"
+                      placeholder="e.g., Design, Construction"
+                      value={newDeptName}
+                      onChange={(e) => setNewDeptName(e.target.value)}
+                    />
+                  </div>
                 </div>
-              </div>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setIsAddDeptOpen(false)}>Cancel</Button>
-                <Button onClick={handleAddDepartment}>Create</Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        </div>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setIsAddDeptOpen(false)}>Cancel</Button>
+                  <Button onClick={handleAddDepartment}>Create</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          }
+        />
 
         <DragDropContext onDragEnd={handleDragEnd}>
           <Droppable droppableId="departments" type="department">
