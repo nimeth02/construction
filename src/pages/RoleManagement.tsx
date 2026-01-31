@@ -1,20 +1,18 @@
 import { useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { 
+  SectionContainer, 
+  DataTable, 
+  RoleBadge, 
+  type DataTableColumn 
+} from '@/components/common';
 import {
   Dialog,
   DialogContent,
@@ -32,15 +30,24 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { Shield, Plus, Edit, Trash2, Save, Users, UserCog } from 'lucide-react';
+import { Shield, Plus, Edit, Save, UserCog } from 'lucide-react';
 import { ROLE_INFO, ROLE_PERMISSIONS, UserRole, Permission } from '@/types/auth';
-import { PermissionGate } from '@/components/auth/RoleGuard';
+import { cn } from '@/lib/utils';
 
 // Mock data for admins
-const mockAdmins = [
-  { id: 'admin-1', name: 'Michael Chen', email: 'admin@levohub.com', role: 'ADMIN' as UserRole, department: 'Operations', isActive: true },
-  { id: 'admin-2', name: 'Emily Roberts', email: 'emily@levohub.com', role: 'ADMIN' as UserRole, department: 'Engineering', isActive: true },
-  { id: 'admin-3', name: 'David Kim', email: 'david@levohub.com', role: 'ADMIN' as UserRole, department: 'Design', isActive: false },
+interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  department: string;
+  isActive: boolean;
+}
+
+const mockAdmins: AdminUser[] = [
+  { id: 'admin-1', name: 'Michael Chen', email: 'admin@levohub.com', role: 'ADMIN', department: 'Operations', isActive: true },
+  { id: 'admin-2', name: 'Emily Roberts', email: 'emily@levohub.com', role: 'ADMIN', department: 'Engineering', isActive: true },
+  { id: 'admin-3', name: 'David Kim', email: 'david@levohub.com', role: 'ADMIN', department: 'Design', isActive: false },
 ];
 
 const allPermissions: Permission[] = [
@@ -120,6 +127,52 @@ const RoleManagement = () => {
     ));
   };
 
+  const adminColumns: DataTableColumn<AdminUser>[] = [
+    {
+      key: 'name',
+      header: 'Name',
+      render: (admin) => <span className="font-medium">{admin.name}</span>,
+    },
+    {
+      key: 'email',
+      header: 'Email',
+      render: (admin) => admin.email,
+    },
+    {
+      key: 'department',
+      header: 'Department',
+      render: (admin) => admin.department,
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (admin) => (
+        <Badge variant={admin.isActive ? 'default' : 'secondary'}>
+          {admin.isActive ? 'Active' : 'Inactive'}
+        </Badge>
+      ),
+    },
+    {
+      key: 'actions',
+      header: '',
+      className: 'text-right',
+      render: (admin) => (
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" size="icon">
+            <Edit className="h-4 w-4" />
+          </Button>
+          <Button 
+            variant="ghost" 
+            size="icon"
+            onClick={() => handleToggleAdminStatus(admin.id)}
+          >
+            <Switch checked={admin.isActive} />
+          </Button>
+        </div>
+      ),
+    },
+  ];
+
   return (
     <AppLayout 
       title="Role Management"
@@ -127,146 +180,98 @@ const RoleManagement = () => {
     >
       <div className="space-y-6">
         {/* Admin Management Section */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <UserCog className="h-5 w-5" />
-                  Admin Users
-                </CardTitle>
-                <CardDescription>
-                  Manage administrators and their access
-                </CardDescription>
-              </div>
-              <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button>
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Admin
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Add New Admin</DialogTitle>
-                    <DialogDescription>
-                      Create a new administrator account
-                    </DialogDescription>
-                  </DialogHeader>
-                  <div className="space-y-4 py-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="name">Full Name</Label>
-                      <Input
-                        id="name"
-                        value={newAdmin.name}
-                        onChange={(e) => setNewAdmin({ ...newAdmin, name: e.target.value })}
-                        placeholder="Enter full name"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="email">Email</Label>
-                      <Input
-                        id="email"
-                        type="email"
-                        value={newAdmin.email}
-                        onChange={(e) => setNewAdmin({ ...newAdmin, email: e.target.value })}
-                        placeholder="Enter email address"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="department">Department</Label>
-                      <Input
-                        id="department"
-                        value={newAdmin.department}
-                        onChange={(e) => setNewAdmin({ ...newAdmin, department: e.target.value })}
-                        placeholder="Enter department"
-                      />
-                    </div>
+        <SectionContainer
+          title="Admin Users"
+          description="Manage administrators and their access"
+          icon={UserCog}
+          actions={
+            <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Admin
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Add New Admin</DialogTitle>
+                  <DialogDescription>
+                    Create a new administrator account
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="name">Full Name</Label>
+                    <Input
+                      id="name"
+                      value={newAdmin.name}
+                      onChange={(e) => setNewAdmin({ ...newAdmin, name: e.target.value })}
+                      placeholder="Enter full name"
+                    />
                   </div>
-                  <DialogFooter>
-                    <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>
-                      Cancel
-                    </Button>
-                    <Button onClick={handleAddAdmin}>Add Admin</Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Department</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {admins.map((admin) => (
-                  <TableRow key={admin.id}>
-                    <TableCell className="font-medium">{admin.name}</TableCell>
-                    <TableCell>{admin.email}</TableCell>
-                    <TableCell>{admin.department}</TableCell>
-                    <TableCell>
-                      <Badge variant={admin.isActive ? 'default' : 'secondary'}>
-                        {admin.isActive ? 'Active' : 'Inactive'}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        <Button variant="ghost" size="icon">
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="icon"
-                          onClick={() => handleToggleAdminStatus(admin.id)}
-                        >
-                          <Switch checked={admin.isActive} />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+                  <div className="space-y-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      value={newAdmin.email}
+                      onChange={(e) => setNewAdmin({ ...newAdmin, email: e.target.value })}
+                      placeholder="Enter email address"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="department">Department</Label>
+                    <Input
+                      id="department"
+                      value={newAdmin.department}
+                      onChange={(e) => setNewAdmin({ ...newAdmin, department: e.target.value })}
+                      placeholder="Enter department"
+                    />
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button onClick={handleAddAdmin}>Add Admin</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          }
+          contentClassName="p-0"
+        >
+          <DataTable
+            data={admins}
+            columns={adminColumns}
+            keyExtractor={(admin) => admin.id}
+            className="border-0"
+          />
+        </SectionContainer>
 
         {/* Permission Management Section */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <Shield className="h-5 w-5" />
-                  Role Permissions
-                </CardTitle>
-                <CardDescription>
-                  Configure permissions for each role
-                </CardDescription>
-              </div>
-              <div className="flex items-center gap-4">
-                <Select value={selectedRole} onValueChange={(v) => setSelectedRole(v as UserRole)}>
-                  <SelectTrigger className="w-40">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="ADMIN">Admin</SelectItem>
-                    <SelectItem value="USER">Employee</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Button onClick={handleSavePermissions}>
-                  <Save className="h-4 w-4 mr-2" />
-                  Save Changes
-                </Button>
-              </div>
+        <SectionContainer
+          title="Role Permissions"
+          description="Configure permissions for each role"
+          icon={Shield}
+          actions={
+            <div className="flex items-center gap-4">
+              <Select value={selectedRole} onValueChange={(v) => setSelectedRole(v as UserRole)}>
+                <SelectTrigger className="w-40">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ADMIN">Admin</SelectItem>
+                  <SelectItem value="USER">Employee</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button onClick={handleSavePermissions}>
+                <Save className="h-4 w-4 mr-2" />
+                Save Changes
+              </Button>
             </div>
-          </CardHeader>
-          <CardContent className="space-y-6">
+          }
+        >
+          <div className="space-y-6">
             {Object.entries(permissionCategories).map(([category, permissions]) => (
               <div key={category}>
                 <h4 className="text-sm font-semibold mb-3">{category}</h4>
@@ -298,8 +303,8 @@ const RoleManagement = () => {
                 <Separator className="mt-4" />
               </div>
             ))}
-          </CardContent>
-        </Card>
+          </div>
+        </SectionContainer>
 
         {/* Role Overview */}
         <div className="grid gap-4 md:grid-cols-3">
@@ -336,8 +341,5 @@ const RoleManagement = () => {
     </AppLayout>
   );
 };
-
-// Add cn import
-import { cn } from '@/lib/utils';
 
 export default RoleManagement;

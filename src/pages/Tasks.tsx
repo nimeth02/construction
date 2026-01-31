@@ -1,10 +1,8 @@
 import { useState } from 'react';
-import { Search, Filter, Plus } from 'lucide-react';
+import { Filter, Plus } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { TaskCard } from '@/components/tasks/TaskCard';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Select,
   SelectContent,
@@ -12,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { SearchInput, FilterTabs, EmptyState } from '@/components/common';
 import { mockTasks, mockProjects } from '@/data/mockData';
 import type { TaskStatus } from '@/types';
 
@@ -34,30 +33,31 @@ const Tasks = () => {
     done: mockTasks.filter(t => t.status === 'done').length,
   };
 
+  const filterOptions = [
+    { value: 'all' as const, label: 'All', count: taskCounts.all },
+    { value: 'pending' as const, label: 'Pending', count: taskCounts.pending },
+    { value: 'in_progress' as const, label: 'In Progress', count: taskCounts.in_progress },
+    { value: 'done' as const, label: 'Done', count: taskCounts.done },
+  ];
+
   return (
     <AppLayout title="Tasks" subtitle={`${filteredTasks.length} tasks`}>
       <div className="space-y-6">
         {/* Filters */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <Tabs value={statusFilter} onValueChange={(v) => setStatusFilter(v as TaskStatus | 'all')}>
-            <TabsList>
-              <TabsTrigger value="all">All ({taskCounts.all})</TabsTrigger>
-              <TabsTrigger value="pending">Pending ({taskCounts.pending})</TabsTrigger>
-              <TabsTrigger value="in_progress">In Progress ({taskCounts.in_progress})</TabsTrigger>
-              <TabsTrigger value="done">Done ({taskCounts.done})</TabsTrigger>
-            </TabsList>
-          </Tabs>
+          <FilterTabs
+            value={statusFilter}
+            onValueChange={(v) => setStatusFilter(v as TaskStatus | 'all')}
+            options={filterOptions}
+          />
 
           <div className="flex items-center gap-2">
-            <div className="relative flex-1 sm:w-64">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder="Search tasks..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9"
-              />
-            </div>
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Search tasks..."
+              className="flex-1 sm:w-64"
+            />
             
             <Select value={projectFilter} onValueChange={setProjectFilter}>
               <SelectTrigger className="w-40">
@@ -83,12 +83,10 @@ const Tasks = () => {
 
         {/* Tasks Grid */}
         {filteredTasks.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border py-16">
-            <p className="text-lg font-medium text-foreground">No tasks found</p>
-            <p className="text-sm text-muted-foreground mt-1">
-              Try adjusting your search or filter
-            </p>
-          </div>
+          <EmptyState
+            title="No tasks found"
+            description="Try adjusting your search or filter"
+          />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filteredTasks.map((task) => (

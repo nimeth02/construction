@@ -1,21 +1,17 @@
 import { useState } from 'react';
-import { Plus, Edit, Trash2, Mail, MoreHorizontal, Shield } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
-import { PermissionGate } from '@/components/auth/RoleGuard';
+import { Plus, Edit, Trash2, Mail, MoreHorizontal } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { 
+  SearchInput, 
+  RoleBadge, 
+  DataTable, 
+  type DataTableColumn 
+} from '@/components/common';
 import {
   Dialog,
   DialogContent,
@@ -42,15 +38,18 @@ import {
 import { toast } from 'sonner';
 import { mockUsers, mockDepartments } from '@/data/mockData';
 
-const roleColors: Record<string, string> = {
-  admin: 'bg-destructive/10 text-destructive',
-  coordinator: 'bg-primary/10 text-primary',
-  architect: 'bg-info/10 text-info',
-  employee: 'bg-muted text-muted-foreground',
-};
+interface UserData {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  avatar?: string;
+  department?: string;
+  isActive: boolean;
+}
 
 const Users = () => {
-  const [users, setUsers] = useState(mockUsers);
+  const [users, setUsers] = useState<UserData[]>(mockUsers);
   const [searchQuery, setSearchQuery] = useState('');
   const [isInviteOpen, setIsInviteOpen] = useState(false);
   const [inviteData, setInviteData] = useState({
@@ -71,13 +70,13 @@ const Users = () => {
       return;
     }
 
-    const newUser = {
+    const newUser: UserData = {
       id: `user-${Date.now()}`,
       name: inviteData.name,
       email: inviteData.email,
-      role: inviteData.role as any,
+      role: inviteData.role,
       avatar: '',
-      departments: inviteData.department ? [inviteData.department] : [],
+      department: inviteData.department || undefined,
       isActive: true,
     };
 
@@ -99,17 +98,97 @@ const Users = () => {
     toast.success('User status updated');
   };
 
+  const columns: DataTableColumn<UserData>[] = [
+    {
+      key: 'user',
+      header: 'User',
+      render: (user) => (
+        <div className="flex items-center gap-3">
+          <Avatar className="h-9 w-9">
+            <AvatarImage src={user.avatar} alt={user.name} />
+            <AvatarFallback className="bg-primary/10 text-primary text-sm">
+              {user.name.split(' ').map(n => n[0]).join('')}
+            </AvatarFallback>
+          </Avatar>
+          <div>
+            <p className="font-medium">{user.name}</p>
+            <p className="text-sm text-muted-foreground">{user.email}</p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'role',
+      header: 'Role',
+      render: (user) => <RoleBadge role={user.role} />,
+    },
+    {
+      key: 'department',
+      header: 'Department',
+      render: (user) => (
+        <div className="flex flex-wrap gap-1">
+          {user.department && (
+            <Badge variant="outline">{user.department}</Badge>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (user) => (
+        <Badge variant={user.isActive ? 'default' : 'secondary'}>
+          {user.isActive ? 'Active' : 'Inactive'}
+        </Badge>
+      ),
+    },
+    {
+      key: 'actions',
+      header: '',
+      className: 'w-12',
+      render: (user) => (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="h-8 w-8">
+              <MoreHorizontal className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem>
+              <Edit className="mr-2 h-4 w-4" />
+              Edit
+            </DropdownMenuItem>
+            <DropdownMenuItem>
+              <Mail className="mr-2 h-4 w-4" />
+              Send Email
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => handleToggleStatus(user.id)}>
+              {user.isActive ? 'Deactivate' : 'Activate'}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem 
+              className="text-destructive"
+              onClick={() => handleDeleteUser(user.id, user.name)}
+            >
+              <Trash2 className="mr-2 h-4 w-4" />
+              Remove
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ),
+    },
+  ];
+
   return (
     <AppLayout title="Users" subtitle="Manage team members and permissions">
       <div className="space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative w-full sm:w-64">
-            <Input
-              placeholder="Search users..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
+          <SearchInput
+            value={searchQuery}
+            onChange={setSearchQuery}
+            placeholder="Search users..."
+            className="w-full sm:w-64"
+          />
           <Dialog open={isInviteOpen} onOpenChange={setIsInviteOpen}>
             <DialogTrigger asChild>
               <Button className="gap-2">
@@ -188,88 +267,12 @@ const Users = () => {
           </Dialog>
         </div>
 
-        <div className="rounded-lg border border-border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>User</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>Department</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="w-12"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredUsers.map((user) => (
-                <TableRow key={user.id}>
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <Avatar className="h-9 w-9">
-                        <AvatarImage src={user.avatar} alt={user.name} />
-                        <AvatarFallback className="bg-primary/10 text-primary text-sm">
-                          {user.name.split(' ').map(n => n[0]).join('')}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <p className="font-medium">{user.name}</p>
-                        <p className="text-sm text-muted-foreground">{user.email}</p>
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge className={roleColors[user.role] || ''} variant="secondary">
-                      <Shield className="mr-1 h-3 w-3" />
-                      {user.role}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      {user.department && (
-                        <Badge variant="outline">{user.department}</Badge>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={user.isActive ? 'default' : 'secondary'}>
-                      {user.isActive ? 'Active' : 'Inactive'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem>
-                          <Edit className="mr-2 h-4 w-4" />
-                          Edit
-                        </DropdownMenuItem>
-                        <DropdownMenuItem>
-                          <Mail className="mr-2 h-4 w-4" />
-                          Send Email
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleToggleStatus(user.id)}>
-                          <Shield className="mr-2 h-4 w-4" />
-                          {user.isActive ? 'Deactivate' : 'Activate'}
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem 
-                          className="text-destructive"
-                          onClick={() => handleDeleteUser(user.id, user.name)}
-                        >
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Remove
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <DataTable
+          data={filteredUsers}
+          columns={columns}
+          keyExtractor={(user) => user.id}
+          emptyMessage="No users found"
+        />
       </div>
     </AppLayout>
   );
