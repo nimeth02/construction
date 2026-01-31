@@ -65,9 +65,9 @@ const ProjectDetail = () => {
 
   return (
     <AppLayout title={project.title} subtitle={`Client: ${project.clientName}`}>
-      <div className="space-y-6">
+      <div className="flex flex-col h-full overflow-hidden">
         {/* Back Button & Actions */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between w-full shrink-0 mb-6">
           <Button variant="ghost" asChild className="gap-2">
             <Link to="/projects">
               <ArrowLeft className="h-4 w-4" />
@@ -102,7 +102,7 @@ const ProjectDetail = () => {
         </div>
 
         {/* Project Overview Card */}
-        <Card>
+        <Card className="w-full shrink-0 mb-6">
           <CardContent className="p-6">
             <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
               <div className="space-y-4 flex-1">
@@ -177,32 +177,30 @@ const ProjectDetail = () => {
         </Card>
 
         {/* Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-1 min-h-0">
+          <TabsList className="shrink-0">
             <TabsTrigger value="tasks">Tasks Board</TabsTrigger>
             <TabsTrigger value="timeline">Timeline</TabsTrigger>
             <TabsTrigger value="files">Files & Documents</TabsTrigger>
             <TabsTrigger value="activity">Activity</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="tasks" className="mt-4">
-            <div className="overflow-hidden -mx-4 lg:-mx-6 px-4 lg:px-6">
-              <ScrollArea className="w-full pb-4">
-                <div className="flex gap-4 min-w-max">
-                  {allStages.map((stage) => {
-                    const stageTasks = projectTasks.filter(t => t.stageId === stage.id);
-                    return (
-                      <StageColumn
-                        key={stage.id}
-                        stage={stage}
-                        tasks={stageTasks}
-                      />
-                    );
-                  })}
-                </div>
-                <ScrollBar orientation="horizontal" />
-              </ScrollArea>
-            </div>
+          <TabsContent value="tasks" className="mt-4 flex-1 min-h-0 overflow-auto">
+            <ScrollArea className="h-full w-full">
+              <div className="flex gap-4 min-w-max pb-4">
+                {allStages.map((stage) => {
+                  const stageTasks = projectTasks.filter(t => t.stageId === stage.id);
+                  return (
+                    <StageColumn
+                      key={stage.id}
+                      stage={stage}
+                      tasks={stageTasks}
+                    />
+                  );
+                })}
+              </div>
+              <ScrollBar orientation="horizontal" />
+            </ScrollArea>
           </TabsContent>
 
           <TabsContent value="timeline" className="mt-4">
