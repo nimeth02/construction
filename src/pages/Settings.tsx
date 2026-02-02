@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/select';
 import { useTheme } from '@/components/theme/ThemeProvider';
 import { toast } from 'sonner';
+import { NotificationSettingsCard } from '@/components/notifications';
 
 const Settings = () => {
   const { theme, setTheme } = useTheme();
@@ -175,14 +176,18 @@ const Settings = () => {
         </TabsContent>
 
         <TabsContent value="notifications" className="space-y-6">
+          {/* Push Notifications Card */}
+          <NotificationSettingsCard />
+
+          {/* Email Preferences Card */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Bell className="h-5 w-5" />
-                Notification Preferences
+                Email Preferences
               </CardTitle>
               <CardDescription>
-                Configure how you receive notifications.
+                Configure email notification settings.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -196,21 +201,6 @@ const Settings = () => {
                 <Switch
                   checked={notifications.emailEnabled}
                   onCheckedChange={(checked) => setNotifications({ ...notifications, emailEnabled: checked })}
-                />
-              </div>
-
-              <Separator />
-
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label>Push Notifications</Label>
-                  <p className="text-sm text-muted-foreground">
-                    Receive in-app notifications
-                  </p>
-                </div>
-                <Switch
-                  checked={notifications.pushEnabled}
-                  onCheckedChange={(checked) => setNotifications({ ...notifications, pushEnabled: checked })}
                 />
               </div>
 
@@ -250,7 +240,7 @@ const Settings = () => {
 
               <Button onClick={handleSaveNotifications} className="gap-2">
                 <Save className="h-4 w-4" />
-                Save Preferences
+                Save Email Preferences
               </Button>
             </CardContent>
           </Card>
