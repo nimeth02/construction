@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/select';
 import { useTheme } from '@/components/theme/ThemeProvider';
 import { toast } from 'sonner';
-import { NotificationSettingsCard } from '@/components/notifications';
+import { NotificationSettingsCard, NotificationTestPanel } from '@/components/notifications';
 
 const Settings = () => {
   const { theme, setTheme } = useTheme();
@@ -178,6 +178,9 @@ const Settings = () => {
         <TabsContent value="notifications" className="space-y-6">
           {/* Push Notifications Card */}
           <NotificationSettingsCard />
+
+          {/* Notification Testing Panel */}
+          <NotificationTestPanel />
 
           {/* Email Preferences Card */}
           <Card>
