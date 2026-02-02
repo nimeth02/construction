@@ -8,6 +8,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { AuthGuard, PublicGuard } from "@/components/auth/AuthGuard";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { PWAProvider } from "@/components/pwa";
+import { NotificationNavigationProvider } from "@/components/notifications";
 
 // Pages
 import Login from "./pages/Login";
@@ -38,6 +39,7 @@ const App = () => (
             <Toaster />
             <Sonner />
             <BrowserRouter>
+              <NotificationNavigationProvider>
               <Routes>
                 {/* Public Routes */}
                 <Route 
@@ -180,6 +182,7 @@ const App = () => (
               {/* Catch-all */}
               <Route path="*" element={<NotFound />} />
             </Routes>
+            </NotificationNavigationProvider>
           </BrowserRouter>
           </PWAProvider>
         </TooltipProvider>
