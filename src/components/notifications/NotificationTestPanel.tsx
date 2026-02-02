@@ -11,11 +11,15 @@ import {
   Monitor,
   Settings,
   TestTube,
+  Download,
+  Apple,
+  Info,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { toast } from 'sonner';
 import {
   getNotificationPermission,
@@ -24,6 +28,7 @@ import {
   triggerTestNotification,
 } from '@/services/notificationService';
 import { sendTestNotificationViaSW, getServiceWorkerStatus } from '@/services/pushTestService';
+import { usePWA } from '@/hooks/usePWA';
 import type { NotificationType } from '@/types';
 
 interface PermissionStatusProps {
@@ -75,6 +80,8 @@ export function NotificationTestPanel() {
   const [swStatus, setSwStatus] = useState<'checking' | 'active' | 'inactive'>('checking');
   const [isRequesting, setIsRequesting] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  
+  const { isInstalled, isIOS, installApp, isInstallable } = usePWA();
 
   useEffect(() => {
     // Check service worker status
@@ -170,7 +177,9 @@ export function NotificationTestPanel() {
     const isSafari = navigator.userAgent.includes('Safari') && !isChrome;
     
     let instructions = '';
-    if (isChrome) {
+    if (isIOS) {
+      instructions = 'iOS: Settings → Notifications → Safari → Allow Notifications. Note: Must be installed as PWA first!';
+    } else if (isChrome) {
       instructions = 'Click the lock/tune icon in the address bar → Site settings → Notifications → Allow';
     } else if (isFirefox) {
       instructions = 'Click the lock icon in the address bar → Clear permissions → Reload and try again';
@@ -182,6 +191,21 @@ export function NotificationTestPanel() {
     
     toast.info(instructions, { duration: 10000 });
   };
+
+  const handleInstallPWA = async () => {
+    if (isInstallable) {
+      const success = await installApp();
+      if (success) {
+        toast.success('App installed! You can now receive push notifications.');
+      }
+    } else if (isIOS) {
+      toast.info('Tap the Share button → "Add to Home Screen" to install', { duration: 8000 });
+    }
+  };
+
+  // Check if iOS and not installed as PWA
+  const showIOSWarning = isIOS && !isInstalled;
+  const showInstallPrompt = !isInstalled && (isInstallable || isIOS);
 
   return (
     <Card>
@@ -199,6 +223,43 @@ export function NotificationTestPanel() {
       </CardHeader>
       
       <CardContent className="space-y-6">
+        {/* iOS PWA Warning */}
+        {showIOSWarning && (
+          <Alert className="border-warning/50 bg-warning/10">
+            <Apple className="h-4 w-4" />
+            <AlertTitle className="text-warning-foreground">iPhone/iPad Detected</AlertTitle>
+            <AlertDescription className="space-y-2">
+              <p>
+                Push notifications <strong>only work on iOS</strong> when the app is installed as a PWA (Home Screen App).
+              </p>
+              <div className="text-sm space-y-1">
+                <p className="font-medium">To install:</p>
+                <ol className="list-decimal list-inside space-y-1 text-muted-foreground">
+                  <li>Tap the <strong>Share</strong> button (square with arrow)</li>
+                  <li>Scroll down and tap <strong>"Add to Home Screen"</strong></li>
+                  <li>Open the app from your home screen</li>
+                  <li>Then enable notifications with the button below</li>
+                </ol>
+              </div>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {/* Install PWA Prompt for non-iOS */}
+        {showInstallPrompt && !isIOS && (
+          <Alert>
+            <Download className="h-4 w-4" />
+            <AlertTitle>Install for Best Experience</AlertTitle>
+            <AlertDescription className="space-y-2">
+              <p>Install LevoHub as an app for reliable push notifications, even when the browser is closed.</p>
+              <Button size="sm" onClick={handleInstallPWA} className="gap-2 mt-2">
+                <Download className="h-4 w-4" />
+                Install App
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+
         {/* Status Section */}
         <div className="space-y-3">
           <h4 className="text-sm font-medium">System Status</h4>
@@ -221,14 +282,29 @@ export function NotificationTestPanel() {
             </div>
             <div className="flex items-center justify-between p-2 rounded-lg bg-muted/50">
               <div className="flex items-center gap-2">
-                <Monitor className="h-4 w-4 text-muted-foreground" />
+                {isIOS ? <Apple className="h-4 w-4 text-muted-foreground" /> : <Monitor className="h-4 w-4 text-muted-foreground" />}
                 <span>Platform</span>
               </div>
               <Badge variant="outline">
-                {/Mobi|Android/i.test(navigator.userAgent) ? (
-                  <><Smartphone className="h-3 w-3 mr-1" /> Mobile</>
+                {isIOS ? (
+                  <><Apple className="h-3 w-3 mr-1" /> iOS</>
+                ) : /Mobi|Android/i.test(navigator.userAgent) ? (
+                  <><Smartphone className="h-3 w-3 mr-1" /> Android</>
                 ) : (
                   <><Monitor className="h-3 w-3 mr-1" /> Desktop</>
+                )}
+              </Badge>
+            </div>
+            <div className="flex items-center justify-between p-2 rounded-lg bg-muted/50">
+              <div className="flex items-center gap-2">
+                <Download className="h-4 w-4 text-muted-foreground" />
+                <span>PWA Installed</span>
+              </div>
+              <Badge variant={isInstalled ? 'default' : 'secondary'} className={isInstalled ? 'bg-success text-success-foreground' : ''}>
+                {isInstalled ? (
+                  <><CheckCircle2 className="h-3 w-3 mr-1" /> Yes</>
+                ) : (
+                  <><XCircle className="h-3 w-3 mr-1" /> No</>
                 )}
               </Badge>
             </div>
@@ -253,6 +329,18 @@ export function NotificationTestPanel() {
                   </p>
                 </div>
               )}
+
+              {isIOS && !isInstalled && permissionStatus === 'default' && (
+                <div className="rounded-lg border border-warning/50 bg-warning/10 p-3 space-y-2">
+                  <p className="text-sm font-medium flex items-center gap-2">
+                    <Info className="h-4 w-4" />
+                    Install required on iOS
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    The permission button will only work after installing the app to your Home Screen.
+                  </p>
+                </div>
+              )}
               
               <div className="flex flex-wrap gap-2">
                 <Button 
@@ -261,7 +349,7 @@ export function NotificationTestPanel() {
                   className="gap-2"
                 >
                   <Bell className="h-4 w-4" />
-                  {isRequesting ? 'Requesting...' : permissionStatus === 'denied' ? 'Try Enabling Again' : 'Allow Notifications'}
+                  {isRequesting ? 'Requesting...' : permissionStatus === 'denied' ? 'Try Enabling Again' : '👉 Allow Notifications'}
                 </Button>
                 
                 {permissionStatus === 'denied' && (
@@ -280,7 +368,8 @@ export function NotificationTestPanel() {
         <div className="space-y-3">
           <h4 className="text-sm font-medium">Send Test Notification</h4>
           <p className="text-sm text-muted-foreground">
-            Test notification delivery on your current device. Works on Android, iOS (Safari PWA), and desktop browsers.
+            Test notification delivery on your current device. 
+            {isIOS && ' On iOS, make sure the app is installed as a PWA first.'}
           </p>
           
           <div className="flex flex-wrap gap-2">
@@ -378,7 +467,8 @@ export function NotificationTestPanel() {
         <div className="space-y-2">
           <h4 className="text-sm font-medium text-muted-foreground">Debug Info</h4>
           <div className="text-xs font-mono bg-muted/50 p-3 rounded-lg space-y-1">
-            <p>User Agent: {navigator.userAgent.substring(0, 60)}...</p>
+            <p>Platform: {isIOS ? 'iOS' : /Android/i.test(navigator.userAgent) ? 'Android' : 'Desktop'}</p>
+            <p>PWA Installed: {isInstalled ? 'Yes' : 'No'}</p>
             <p>Service Worker: {'serviceWorker' in navigator ? 'Supported' : 'Not Supported'}</p>
             <p>Push Manager: {'PushManager' in window ? 'Supported' : 'Not Supported'}</p>
             <p>Notification API: {'Notification' in window ? 'Supported' : 'Not Supported'}</p>
