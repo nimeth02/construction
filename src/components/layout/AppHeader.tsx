@@ -59,7 +59,7 @@ export function AppHeader({ title, subtitle }: AppHeaderProps) {
   };
 
   return (
-    <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-4 border-b border-border bg-card/80 px-4 backdrop-blur-sm lg:px-6">
+    <header className="sticky top-0 z-40 flex shrink-0 items-center gap-4 border-b border-border bg-card/80 px-4 backdrop-blur-sm lg:px-6 pt-safe min-h-16">
       <SidebarTrigger className="lg:hidden" />
       
       <div className="flex flex-1 items-center gap-4">
