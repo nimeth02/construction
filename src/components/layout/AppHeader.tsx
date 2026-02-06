@@ -15,7 +15,7 @@ import { mockNotifications } from '@/data/mockData';
 import { Link, useNavigate } from 'react-router-dom';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { CreateProjectDialog } from '@/components/projects/CreateProjectDialog';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/context/AuthContext';
 import { PermissionGate } from '@/components/auth/RoleGuard';
 import type { NotificationType } from '@/types';
 import { cn } from '@/lib/utils';
