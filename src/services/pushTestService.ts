@@ -1,9 +1,11 @@
 /**
  * Push Notification Test Service
- * 
+ *
  * Provides utilities for testing push notifications during development.
  * Includes Service Worker communication, status checking, and test triggers.
  */
+
+import { apiClient } from '@/config/api';
 
 interface TestNotificationOptions {
   title?: string;
@@ -218,34 +220,28 @@ export async function simulatePushEvent(payload: {
   }
 }
 
-// Backend endpoint placeholders (ready for integration)
+// Backend endpoint constants — all use centralized apiClient from '@/config/api'
 export const NOTIFICATION_ENDPOINTS = {
-  SUBSCRIBE: '/api/notifications/subscribe',
-  UNSUBSCRIBE: '/api/notifications/unsubscribe',
-  TEST: '/api/notifications/test',
-  SEND: '/api/notifications/send',
-  LIST: '/api/notifications',
-  MARK_READ: '/api/notifications/:id/read',
-  UNREAD_COUNT: '/api/notifications/unread-count',
+  SUBSCRIBE: '/notifications/subscribe',
+  UNSUBSCRIBE: '/notifications/unsubscribe',
+  TEST: '/notifications/test',
+  SEND: '/notifications/send',
+  LIST: '/notifications',
+  MARK_READ: (id: string) => `/notifications/${id}/read`,
+  UNREAD_COUNT: '/notifications/unread-count',
 } as const;
 
 /**
- * Mock backend test endpoint (placeholder)
- * Replace with actual API call when backend is ready
+ * Trigger a backend test notification.
+ * Replace mock with real API call when backend is ready.
  */
 export async function triggerBackendTestNotification(userId: string): Promise<boolean> {
   console.log('[PushTestService] Backend test notification placeholder called');
-  console.log(`[PushTestService] Would POST to ${NOTIFICATION_ENDPOINTS.TEST} for user ${userId}`);
-  
-  // Placeholder - simulate the call
-  // In production:
-  // const response = await fetch(NOTIFICATION_ENDPOINTS.TEST, {
-  //   method: 'POST',
-  //   headers: { 'Content-Type': 'application/json' },
-  //   body: JSON.stringify({ userId }),
-  // });
-  // return response.ok;
-  
+
+  // TODO: Replace with real API call
+  // const { data } = await apiClient.post(NOTIFICATION_ENDPOINTS.TEST, { userId });
+  // return data.success;
+
   // For now, just simulate locally
   return simulatePushEvent({
     title: 'Backend Test Notification',

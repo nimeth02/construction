@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ListTodo, Clock, CheckCircle2, AlertCircle } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/context/AuthContext';
 import { mockTasks } from '@/data/mockData';
 import { TaskCard } from '@/components/tasks/TaskCard';
 import { StatCard } from '@/components/dashboard/StatCard';

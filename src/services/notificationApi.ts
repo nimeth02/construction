@@ -1,12 +1,12 @@
 /**
  * Backend-Ready Notification API Service
- * 
+ *
  * These functions are prepared for backend integration.
  * Currently they use localStorage as a mock, but can be easily
- * connected to real API endpoints.
+ * connected to real API endpoints via the centralized apiClient.
  */
 
-import { toast } from 'sonner';
+import { apiClient } from '@/config/api';
 
 // Types for push subscription
 interface PushSubscriptionPayload {
@@ -30,8 +30,14 @@ interface Notification {
   actionUrl?: string;
 }
 
-// Base API URL - replace with actual backend URL when ready
-const API_BASE_URL = '/api';
+// ── API Endpoints ──────────────────────────────────────────────────
+const ENDPOINTS = {
+  SUBSCRIBE: '/notifications/subscribe',
+  UNSUBSCRIBE: '/notifications/unsubscribe',
+  LIST: '/notifications',
+  MARK_READ: (id: string) => `/notifications/${id}/read`,
+  UNREAD_COUNT: '/notifications/unread-count',
+} as const;
 
 /**
  * Register push subscription with backend
@@ -40,12 +46,8 @@ const API_BASE_URL = '/api';
 export async function registerPushSubscription(payload: PushSubscriptionPayload): Promise<boolean> {
   try {
     // Backend-ready: Replace with actual API call
-    // const response = await fetch(`${API_BASE_URL}/notifications/subscribe`, {
-    //   method: 'POST',
-    //   headers: { 'Content-Type': 'application/json' },
-    //   body: JSON.stringify(payload),
-    // });
-    // return response.ok;
+    // await apiClient.post(ENDPOINTS.SUBSCRIBE, payload);
+    // return true;
 
     // Mock implementation - store locally
     const subscriptions = JSON.parse(localStorage.getItem('push_subscriptions') || '[]');
@@ -66,12 +68,8 @@ export async function registerPushSubscription(payload: PushSubscriptionPayload)
 export async function unsubscribePush(userId: string, endpoint: string): Promise<boolean> {
   try {
     // Backend-ready: Replace with actual API call
-    // const response = await fetch(`${API_BASE_URL}/notifications/unsubscribe`, {
-    //   method: 'POST',
-    //   headers: { 'Content-Type': 'application/json' },
-    //   body: JSON.stringify({ userId, endpoint }),
-    // });
-    // return response.ok;
+    // await apiClient.post(ENDPOINTS.UNSUBSCRIBE, { userId, endpoint });
+    // return true;
 
     // Mock implementation
     const subscriptions = JSON.parse(localStorage.getItem('push_subscriptions') || '[]');
@@ -92,10 +90,8 @@ export async function unsubscribePush(userId: string, endpoint: string): Promise
 export async function fetchNotifications(): Promise<Notification[]> {
   try {
     // Backend-ready: Replace with actual API call
-    // const response = await fetch(`${API_BASE_URL}/notifications`, {
-    //   headers: { 'Authorization': `Bearer ${getAuthToken()}` },
-    // });
-    // return response.json();
+    // const { data } = await apiClient.get<Notification[]>(ENDPOINTS.LIST);
+    // return data;
 
     // Mock implementation - return stored notifications
     const notifications = JSON.parse(localStorage.getItem('user_notifications') || '[]');
@@ -113,11 +109,8 @@ export async function fetchNotifications(): Promise<Notification[]> {
 export async function markNotificationAsRead(notificationId: string): Promise<boolean> {
   try {
     // Backend-ready: Replace with actual API call
-    // const response = await fetch(`${API_BASE_URL}/notifications/${notificationId}/read`, {
-    //   method: 'PUT',
-    //   headers: { 'Authorization': `Bearer ${getAuthToken()}` },
-    // });
-    // return response.ok;
+    // await apiClient.put(ENDPOINTS.MARK_READ(notificationId));
+    // return true;
 
     // Mock implementation
     const notifications = JSON.parse(localStorage.getItem('user_notifications') || '[]');
@@ -139,10 +132,7 @@ export async function markNotificationAsRead(notificationId: string): Promise<bo
 export async function getUnreadCount(): Promise<number> {
   try {
     // Backend-ready: Replace with actual API call
-    // const response = await fetch(`${API_BASE_URL}/notifications/unread-count`, {
-    //   headers: { 'Authorization': `Bearer ${getAuthToken()}` },
-    // });
-    // const data = await response.json();
+    // const { data } = await apiClient.get<{ count: number }>(ENDPOINTS.UNREAD_COUNT);
     // return data.count;
 
     // Mock implementation
