@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { PageHeader } from '@/components/common';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import {
   Dialog,
   DialogContent,
@@ -35,6 +36,12 @@ const Departments = () => {
   const [newDeptName, setNewDeptName] = useState('');
   const [newStageName, setNewStageName] = useState('');
   const [newStageAutoAdvance, setNewStageAutoAdvance] = useState(false);
+  
+  // Edit state
+  const [editingDeptId, setEditingDeptId] = useState<string | null>(null);
+  const [editDeptName, setEditDeptName] = useState('');
+  const [editingStageId, setEditingStageId] = useState<string | null>(null);
+  const [editStageName, setEditStageName] = useState('');
 
   const toggleExpand = (deptId: string) => {
     setExpandedDepts(prev =>
@@ -46,53 +53,29 @@ const Departments = () => {
 
   const handleDragEnd = (result: DropResult) => {
     const { destination, source, type } = result;
-
     if (!destination) return;
+    if (destination.droppableId === source.droppableId && destination.index === source.index) return;
 
-    if (
-      destination.droppableId === source.droppableId &&
-      destination.index === source.index
-    ) {
-      return;
-    }
-
-    // Dragging departments
     if (type === 'department') {
       const newDepartments = Array.from(departments);
       const [removed] = newDepartments.splice(source.index, 1);
       newDepartments.splice(destination.index, 0, removed);
-      
-      // Update order numbers
-      const reordered = newDepartments.map((dept, index) => ({
-        ...dept,
-        order: index + 1,
-      }));
-      
+      const reordered = newDepartments.map((dept, index) => ({ ...dept, order: index + 1 }));
       setDepartments(reordered);
       toast.success('Department order updated');
       return;
     }
 
-    // Dragging stages within a department
     if (type === 'stage') {
       const deptId = source.droppableId.replace('stages-', '');
-      
       setDepartments(prev => prev.map(dept => {
         if (dept.id !== deptId) return dept;
-        
         const newStages = Array.from(dept.stages);
         const [removed] = newStages.splice(source.index, 1);
         newStages.splice(destination.index, 0, removed);
-        
-        // Update order numbers
-        const reorderedStages = newStages.map((stage, index) => ({
-          ...stage,
-          order: index + 1,
-        }));
-        
+        const reorderedStages = newStages.map((stage, index) => ({ ...stage, order: index + 1 }));
         return { ...dept, stages: reorderedStages };
       }));
-      
       toast.success('Stage order updated');
     }
   };
@@ -102,7 +85,6 @@ const Departments = () => {
       toast.error('Please enter a department name');
       return;
     }
-    
     const newDept = {
       id: `dept-${Date.now()}`,
       name: newDeptName,
@@ -110,7 +92,6 @@ const Departments = () => {
       order: departments.length + 1,
       stages: [],
     };
-    
     setDepartments([...departments, newDept]);
     setNewDeptName('');
     setIsAddDeptOpen(false);
@@ -122,7 +103,6 @@ const Departments = () => {
       toast.error('Please enter a stage name');
       return;
     }
-    
     setDepartments(prev => prev.map(dept => {
       if (dept.id === selectedDeptId) {
         return {
@@ -142,7 +122,6 @@ const Departments = () => {
       }
       return dept;
     }));
-    
     setNewStageName('');
     setNewStageAutoAdvance(false);
     setIsAddStageOpen(false);
@@ -152,6 +131,52 @@ const Departments = () => {
   const handleDeleteDepartment = (deptId: string, deptName: string) => {
     setDepartments(prev => prev.filter(d => d.id !== deptId));
     toast.success(`Department "${deptName}" deleted`);
+  };
+
+  const handleEditDepartment = (deptId: string, currentName: string) => {
+    setEditingDeptId(deptId);
+    setEditDeptName(currentName);
+  };
+
+  const handleSaveDepartmentEdit = () => {
+    if (!editDeptName.trim()) {
+      toast.error('Department name cannot be empty');
+      return;
+    }
+    setDepartments(prev => prev.map(d => d.id === editingDeptId ? { ...d, name: editDeptName } : d));
+    toast.success(`Department renamed to "${editDeptName}"`);
+    setEditingDeptId(null);
+    setEditDeptName('');
+  };
+
+  const handleEditStage = (stageId: string, currentName: string) => {
+    setEditingStageId(stageId);
+    setEditStageName(currentName);
+  };
+
+  const handleSaveStageEdit = (deptId: string) => {
+    if (!editStageName.trim()) {
+      toast.error('Stage name cannot be empty');
+      return;
+    }
+    setDepartments(prev => prev.map(dept => {
+      if (dept.id !== deptId) return dept;
+      return {
+        ...dept,
+        stages: dept.stages.map(s => s.id === editingStageId ? { ...s, name: editStageName } : s),
+      };
+    }));
+    toast.success(`Stage renamed to "${editStageName}"`);
+    setEditingStageId(null);
+    setEditStageName('');
+  };
+
+  const handleDeleteStage = (deptId: string, stageId: string, stageName: string) => {
+    setDepartments(prev => prev.map(dept => {
+      if (dept.id !== deptId) return dept;
+      return { ...dept, stages: dept.stages.filter(s => s.id !== stageId) };
+    }));
+    toast.success(`Stage "${stageName}" deleted`);
   };
 
   return (
@@ -170,9 +195,7 @@ const Departments = () => {
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>Add Department</DialogTitle>
-                  <DialogDescription>
-                    Create a new department for your workflow.
-                  </DialogDescription>
+                  <DialogDescription>Create a new department for your workflow.</DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4 py-4">
                   <div className="grid gap-2">
@@ -197,11 +220,7 @@ const Departments = () => {
         <DragDropContext onDragEnd={handleDragEnd}>
           <Droppable droppableId="departments" type="department">
             {(provided) => (
-              <div
-                {...provided.droppableProps}
-                ref={provided.innerRef}
-                className="space-y-4"
-              >
+              <div {...provided.droppableProps} ref={provided.innerRef} className="space-y-4">
                 {departments.map((dept, deptIndex) => (
                   <Draggable key={dept.id} draggableId={dept.id} index={deptIndex}>
                     {(provided, snapshot) => (
@@ -230,22 +249,43 @@ const Departments = () => {
                                     ) : (
                                       <ChevronRight className="h-4 w-4" />
                                     )}
-                                    <CardTitle className="text-lg">{dept.name}</CardTitle>
+                                    {editingDeptId === dept.id ? (
+                                      <Input
+                                        value={editDeptName}
+                                        onChange={(e) => setEditDeptName(e.target.value)}
+                                        onBlur={handleSaveDepartmentEdit}
+                                        onKeyDown={(e) => e.key === 'Enter' && handleSaveDepartmentEdit()}
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="h-7 w-48 text-lg font-semibold"
+                                        autoFocus
+                                      />
+                                    ) : (
+                                      <CardTitle className="text-lg">{dept.name}</CardTitle>
+                                    )}
                                   </button>
                                 </CollapsibleTrigger>
                                 <Badge variant="secondary">{dept.stages.length} stages</Badge>
                               </div>
                               <div className="flex items-center gap-2">
-                                <Button variant="ghost" size="icon">
-                                  <Edit className="h-4 w-4" />
-                                </Button>
                                 <Button 
                                   variant="ghost" 
                                   size="icon"
-                                  onClick={() => handleDeleteDepartment(dept.id, dept.name)}
+                                  onClick={() => handleEditDepartment(dept.id, dept.name)}
                                 >
-                                  <Trash2 className="h-4 w-4" />
+                                  <Edit className="h-4 w-4" />
                                 </Button>
+                                <ConfirmDialog
+                                  trigger={
+                                    <Button variant="ghost" size="icon">
+                                      <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                  }
+                                  title="Delete Department"
+                                  description={`Are you sure you want to delete "${dept.name}"? All stages within this department will also be removed.`}
+                                  confirmText="Delete"
+                                  variant="destructive"
+                                  onConfirm={() => handleDeleteDepartment(dept.id, dept.name)}
+                                />
                               </div>
                             </div>
                           </CardHeader>
@@ -259,11 +299,7 @@ const Departments = () => {
                                     className="space-y-2 mb-4 min-h-[20px]"
                                   >
                                     {dept.stages.map((stage, stageIndex) => (
-                                      <Draggable
-                                        key={stage.id}
-                                        draggableId={stage.id}
-                                        index={stageIndex}
-                                      >
+                                      <Draggable key={stage.id} draggableId={stage.id} index={stageIndex}>
                                         {(stageProvided, stageSnapshot) => (
                                           <div
                                             ref={stageProvided.innerRef}
@@ -282,18 +318,43 @@ const Departments = () => {
                                               <span className="text-sm font-medium text-muted-foreground">
                                                 {stageIndex + 1}.
                                               </span>
-                                              <span>{stage.name}</span>
+                                              {editingStageId === stage.id ? (
+                                                <Input
+                                                  value={editStageName}
+                                                  onChange={(e) => setEditStageName(e.target.value)}
+                                                  onBlur={() => handleSaveStageEdit(dept.id)}
+                                                  onKeyDown={(e) => e.key === 'Enter' && handleSaveStageEdit(dept.id)}
+                                                  className="h-7 w-40"
+                                                  autoFocus
+                                                />
+                                              ) : (
+                                                <span>{stage.name}</span>
+                                              )}
                                               {stage.autoCreateNextTasks && (
                                                 <Badge variant="outline" className="text-xs">Auto-advance</Badge>
                                               )}
                                             </div>
                                             <div className="flex items-center gap-2">
-                                              <Button variant="ghost" size="icon" className="h-8 w-8">
+                                              <Button 
+                                                variant="ghost" 
+                                                size="icon" 
+                                                className="h-8 w-8"
+                                                onClick={() => handleEditStage(stage.id, stage.name)}
+                                              >
                                                 <Edit className="h-3 w-3" />
                                               </Button>
-                                              <Button variant="ghost" size="icon" className="h-8 w-8">
-                                                <Trash2 className="h-3 w-3" />
-                                              </Button>
+                                              <ConfirmDialog
+                                                trigger={
+                                                  <Button variant="ghost" size="icon" className="h-8 w-8">
+                                                    <Trash2 className="h-3 w-3" />
+                                                  </Button>
+                                                }
+                                                title="Delete Stage"
+                                                description={`Are you sure you want to delete stage "${stage.name}"?`}
+                                                confirmText="Delete"
+                                                variant="destructive"
+                                                onConfirm={() => handleDeleteStage(dept.id, stage.id, stage.name)}
+                                              />
                                             </div>
                                           </div>
                                         )}
@@ -321,9 +382,7 @@ const Departments = () => {
                                 <DialogContent>
                                   <DialogHeader>
                                     <DialogTitle>Add Stage to {dept.name}</DialogTitle>
-                                    <DialogDescription>
-                                      Create a new stage in this department's workflow.
-                                    </DialogDescription>
+                                    <DialogDescription>Create a new stage in this department's workflow.</DialogDescription>
                                   </DialogHeader>
                                   <div className="grid gap-4 py-4">
                                     <div className="grid gap-2">

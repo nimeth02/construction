@@ -35,12 +35,59 @@ const Settings = () => {
     dailyDigest: false,
   });
 
+  const [passwordFields, setPasswordFields] = useState({
+    current: '',
+    newPassword: '',
+    confirm: '',
+  });
+
   const handleSaveGeneral = () => {
     toast.success('Settings saved successfully');
   };
 
   const handleSaveNotifications = () => {
     toast.success('Notification preferences updated');
+  };
+
+  const handleUploadLogo = () => {
+    toast.info('Logo upload coming soon', {
+      description: 'Feature ready for backend integration',
+    });
+  };
+
+  const handleUpdatePassword = () => {
+    if (!passwordFields.current || !passwordFields.newPassword || !passwordFields.confirm) {
+      toast.error('Please fill in all password fields');
+      return;
+    }
+    if (passwordFields.newPassword !== passwordFields.confirm) {
+      toast.error('New passwords do not match');
+      return;
+    }
+    if (passwordFields.newPassword.length < 8) {
+      toast.error('Password must be at least 8 characters');
+      return;
+    }
+    toast.success('Password updated successfully');
+    setPasswordFields({ current: '', newPassword: '', confirm: '' });
+  };
+
+  const handleEnable2FA = () => {
+    toast.info('Two-factor authentication setup coming soon', {
+      description: 'Feature ready for backend integration',
+    });
+  };
+
+  const handleViewSessions = () => {
+    toast.info('Active sessions view coming soon', {
+      description: 'Feature ready for backend integration',
+    });
+  };
+
+  const handleAddReminder = () => {
+    toast.info('Custom reminder added', {
+      description: 'Feature ready for backend integration',
+    });
   };
 
   return (
@@ -99,7 +146,7 @@ const Settings = () => {
                   <div className="h-16 w-16 rounded-lg border border-dashed border-border flex items-center justify-center bg-muted">
                     <Upload className="h-6 w-6 text-muted-foreground" />
                   </div>
-                  <Button variant="outline">Upload Logo</Button>
+                  <Button variant="outline" onClick={handleUploadLogo}>Upload Logo</Button>
                 </div>
               </div>
 
@@ -203,7 +250,10 @@ const Settings = () => {
                 </div>
                 <Switch
                   checked={notifications.emailEnabled}
-                  onCheckedChange={(checked) => setNotifications({ ...notifications, emailEnabled: checked })}
+                  onCheckedChange={(checked) => {
+                    setNotifications({ ...notifications, emailEnabled: checked });
+                    toast.success(checked ? 'Email notifications enabled' : 'Email notifications disabled');
+                  }}
                 />
               </div>
 
@@ -218,7 +268,10 @@ const Settings = () => {
                 </div>
                 <Switch
                   checked={notifications.dailyDigest}
-                  onCheckedChange={(checked) => setNotifications({ ...notifications, dailyDigest: checked })}
+                  onCheckedChange={(checked) => {
+                    setNotifications({ ...notifications, dailyDigest: checked });
+                    toast.success(checked ? 'Daily digest enabled' : 'Daily digest disabled');
+                  }}
                 />
               </div>
 
@@ -235,7 +288,7 @@ const Settings = () => {
                 <div className="flex flex-wrap gap-2">
                   <Button variant="secondary" size="sm">24 hours before</Button>
                   <Button variant="secondary" size="sm">2 hours before</Button>
-                  <Button variant="outline" size="sm">+ Add reminder</Button>
+                  <Button variant="outline" size="sm" onClick={handleAddReminder}>+ Add reminder</Button>
                 </div>
               </div>
 
@@ -264,17 +317,32 @@ const Settings = () => {
               <div className="grid gap-4">
                 <div className="grid gap-2">
                   <Label>Current Password</Label>
-                  <Input type="password" placeholder="Enter current password" />
+                  <Input 
+                    type="password" 
+                    placeholder="Enter current password"
+                    value={passwordFields.current}
+                    onChange={(e) => setPasswordFields({ ...passwordFields, current: e.target.value })}
+                  />
                 </div>
                 <div className="grid gap-2">
                   <Label>New Password</Label>
-                  <Input type="password" placeholder="Enter new password" />
+                  <Input 
+                    type="password" 
+                    placeholder="Enter new password"
+                    value={passwordFields.newPassword}
+                    onChange={(e) => setPasswordFields({ ...passwordFields, newPassword: e.target.value })}
+                  />
                 </div>
                 <div className="grid gap-2">
                   <Label>Confirm New Password</Label>
-                  <Input type="password" placeholder="Confirm new password" />
+                  <Input 
+                    type="password" 
+                    placeholder="Confirm new password"
+                    value={passwordFields.confirm}
+                    onChange={(e) => setPasswordFields({ ...passwordFields, confirm: e.target.value })}
+                  />
                 </div>
-                <Button variant="outline">Update Password</Button>
+                <Button variant="outline" onClick={handleUpdatePassword}>Update Password</Button>
               </div>
 
               <Separator />
@@ -286,7 +354,7 @@ const Settings = () => {
                     Add an extra layer of security
                   </p>
                 </div>
-                <Button variant="outline">Enable 2FA</Button>
+                <Button variant="outline" onClick={handleEnable2FA}>Enable 2FA</Button>
               </div>
 
               <Separator />
@@ -298,7 +366,7 @@ const Settings = () => {
                     Manage devices logged into your account
                   </p>
                 </div>
-                <Button variant="outline">View Sessions</Button>
+                <Button variant="outline" onClick={handleViewSessions}>View Sessions</Button>
               </div>
             </CardContent>
           </Card>

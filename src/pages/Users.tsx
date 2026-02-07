@@ -12,6 +12,7 @@ import {
   DataTable, 
   type DataTableColumn 
 } from '@/components/common';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import {
   Dialog,
   DialogContent,
@@ -95,7 +96,20 @@ const Users = () => {
     setUsers(prev => prev.map(u => 
       u.id === userId ? { ...u, isActive: !u.isActive } : u
     ));
-    toast.success('User status updated');
+    const user = users.find(u => u.id === userId);
+    toast.success(`User "${user?.name}" ${user?.isActive ? 'deactivated' : 'activated'}`);
+  };
+
+  const handleEditUser = (user: UserData) => {
+    toast.info(`Edit user "${user.name}" coming soon`, {
+      description: 'Feature ready for backend integration',
+    });
+  };
+
+  const handleSendEmail = (user: UserData) => {
+    toast.success(`Email draft opened for ${user.email}`, {
+      description: 'Feature ready for backend integration',
+    });
   };
 
   const columns: DataTableColumn<UserData>[] = [
@@ -154,11 +168,11 @@ const Users = () => {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem>
+            <DropdownMenuItem onClick={() => handleEditUser(user)}>
               <Edit className="mr-2 h-4 w-4" />
               Edit
             </DropdownMenuItem>
-            <DropdownMenuItem>
+            <DropdownMenuItem onClick={() => handleSendEmail(user)}>
               <Mail className="mr-2 h-4 w-4" />
               Send Email
             </DropdownMenuItem>
@@ -166,13 +180,22 @@ const Users = () => {
               {user.isActive ? 'Deactivate' : 'Activate'}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem 
-              className="text-destructive"
-              onClick={() => handleDeleteUser(user.id, user.name)}
-            >
-              <Trash2 className="mr-2 h-4 w-4" />
-              Remove
-            </DropdownMenuItem>
+            <ConfirmDialog
+              trigger={
+                <DropdownMenuItem
+                  className="text-destructive"
+                  onSelect={(e) => e.preventDefault()}
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Remove
+                </DropdownMenuItem>
+              }
+              title="Remove User"
+              description={`Are you sure you want to remove "${user.name}"? This action cannot be undone.`}
+              confirmText="Remove"
+              variant="destructive"
+              onConfirm={() => handleDeleteUser(user.id, user.name)}
+            />
           </DropdownMenuContent>
         </DropdownMenu>
       ),

@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { PageHeader, EmptyState } from '@/components/common';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import {
   Dialog,
   DialogContent,
@@ -63,6 +64,8 @@ const Templates = () => {
   const [templates, setTemplates] = useState(mockTemplates);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [newTemplate, setNewTemplate] = useState({ name: '', description: '' });
+  const [editingTemplate, setEditingTemplate] = useState<WorkflowTemplate | null>(null);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
 
   const handleCreateTemplate = () => {
     if (!newTemplate.name.trim()) {
@@ -103,6 +106,22 @@ const Templates = () => {
     toast.success(`Template "${templateName}" deleted`);
   };
 
+  const handleEditTemplate = (template: WorkflowTemplate) => {
+    setEditingTemplate({ ...template });
+    setIsEditDialogOpen(true);
+  };
+
+  const handleSaveEdit = () => {
+    if (!editingTemplate || !editingTemplate.name.trim()) {
+      toast.error('Template name cannot be empty');
+      return;
+    }
+    setTemplates(prev => prev.map(t => t.id === editingTemplate.id ? editingTemplate : t));
+    setIsEditDialogOpen(false);
+    setEditingTemplate(null);
+    toast.success('Template updated successfully');
+  };
+
   return (
     <AppLayout title="Templates" subtitle="Manage workflow templates">
       <div className="space-y-6">
@@ -119,9 +138,7 @@ const Templates = () => {
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>Create Template</DialogTitle>
-                  <DialogDescription>
-                    Create a new workflow template for your projects.
-                  </DialogDescription>
+                  <DialogDescription>Create a new workflow template for your projects.</DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4 py-4">
                   <div className="grid gap-2">
@@ -183,17 +200,26 @@ const Templates = () => {
                       >
                         <Copy className="h-4 w-4" />
                       </Button>
-                      <Button variant="ghost" size="icon" className="h-8 w-8">
-                        <Edit className="h-4 w-4" />
-                      </Button>
                       <Button 
                         variant="ghost" 
                         size="icon" 
                         className="h-8 w-8"
-                        onClick={() => handleDelete(template.id, template.name)}
+                        onClick={() => handleEditTemplate(template)}
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Edit className="h-4 w-4" />
                       </Button>
+                      <ConfirmDialog
+                        trigger={
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        }
+                        title="Delete Template"
+                        description={`Are you sure you want to delete "${template.name}"? This action cannot be undone.`}
+                        confirmText="Delete"
+                        variant="destructive"
+                        onConfirm={() => handleDelete(template.id, template.name)}
+                      />
                     </div>
                   </div>
                   <CardDescription className="line-clamp-2">
@@ -211,6 +237,40 @@ const Templates = () => {
             ))}
           </div>
         )}
+
+        {/* Edit Template Dialog */}
+        <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Edit Template</DialogTitle>
+              <DialogDescription>Update the template details.</DialogDescription>
+            </DialogHeader>
+            {editingTemplate && (
+              <div className="grid gap-4 py-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="editTemplateName">Template Name</Label>
+                  <Input
+                    id="editTemplateName"
+                    value={editingTemplate.name}
+                    onChange={(e) => setEditingTemplate({ ...editingTemplate, name: e.target.value })}
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="editTemplateDesc">Description</Label>
+                  <Textarea
+                    id="editTemplateDesc"
+                    value={editingTemplate.description}
+                    onChange={(e) => setEditingTemplate({ ...editingTemplate, description: e.target.value })}
+                  />
+                </div>
+              </div>
+            )}
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>Cancel</Button>
+              <Button onClick={handleSaveEdit}>Save Changes</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </AppLayout>
   );
