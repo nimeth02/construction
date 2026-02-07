@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { 
   ArrowLeft, 
   MapPin, 
@@ -17,9 +17,9 @@ import { Progress } from '@/components/ui/progress';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { StageColumn } from '@/components/tasks/StageColumn';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,10 +27,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { toast } from 'sonner';
 import { mockProjects, mockTasks, mockDepartments } from '@/data/mockData';
 
 const ProjectDetail = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('tasks');
   
   const project = mockProjects.find(p => p.id === id);
@@ -50,7 +52,6 @@ const ProjectDetail = () => {
 
   const projectTasks = mockTasks.filter(t => t.projectId === id);
   
-  // Get all stages from all departments
   const allStages = mockDepartments.flatMap(d => 
     d.stages.map(s => ({ ...s, departmentName: d.name }))
   );
@@ -60,6 +61,53 @@ const ProjectDetail = () => {
       month: 'long', 
       day: 'numeric',
       year: 'numeric'
+    });
+  };
+
+  const handleUploadFiles = () => {
+    toast.info('File upload dialog coming soon', {
+      description: 'Feature ready for backend integration',
+    });
+  };
+
+  const handleAddTask = () => {
+    toast.info('Add task dialog coming soon', {
+      description: 'Feature ready for backend integration',
+    });
+  };
+
+  const handleEditProject = () => {
+    toast.info('Edit project dialog coming soon', {
+      description: 'Feature ready for backend integration',
+    });
+  };
+
+  const handleManageTeam = () => {
+    toast.info('Team management coming soon', {
+      description: 'Feature ready for backend integration',
+    });
+  };
+
+  const handleViewTimeline = () => {
+    setActiveTab('timeline');
+  };
+
+  const handleArchiveProject = () => {
+    toast.success(`Project "${project.title}" archived`, {
+      description: 'The project has been moved to archives.',
+    });
+    navigate('/projects');
+  };
+
+  const handleStageAddTask = (stageName: string) => {
+    toast.info(`Add task to "${stageName}" coming soon`, {
+      description: 'Feature ready for backend integration',
+    });
+  };
+
+  const handleTaskClick = (taskTitle: string) => {
+    toast.info(`Task details for "${taskTitle}" coming soon`, {
+      description: 'Feature ready for backend integration',
     });
   };
 
@@ -76,11 +124,11 @@ const ProjectDetail = () => {
           </Button>
           
           <div className="flex items-center gap-2">
-            <Button variant="outline" className="gap-2">
+            <Button variant="outline" className="gap-2" onClick={handleUploadFiles}>
               <Upload className="h-4 w-4" />
               Upload Files
             </Button>
-            <Button className="gap-2">
+            <Button className="gap-2" onClick={handleAddTask}>
               <Plus className="h-4 w-4" />
               Add Task
             </Button>
@@ -91,11 +139,25 @@ const ProjectDetail = () => {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem>Edit Project</DropdownMenuItem>
-                <DropdownMenuItem>Manage Team</DropdownMenuItem>
-                <DropdownMenuItem>View Timeline</DropdownMenuItem>
+                <DropdownMenuItem onClick={handleEditProject}>Edit Project</DropdownMenuItem>
+                <DropdownMenuItem onClick={handleManageTeam}>Manage Team</DropdownMenuItem>
+                <DropdownMenuItem onClick={handleViewTimeline}>View Timeline</DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem className="text-destructive">Archive Project</DropdownMenuItem>
+                <ConfirmDialog
+                  trigger={
+                    <DropdownMenuItem
+                      className="text-destructive"
+                      onSelect={(e) => e.preventDefault()}
+                    >
+                      Archive Project
+                    </DropdownMenuItem>
+                  }
+                  title="Archive Project"
+                  description={`Are you sure you want to archive "${project.title}"? You can restore it later from the archives.`}
+                  confirmText="Archive"
+                  variant="destructive"
+                  onConfirm={handleArchiveProject}
+                />
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -195,6 +257,8 @@ const ProjectDetail = () => {
                       key={stage.id}
                       stage={stage}
                       tasks={stageTasks}
+                      onAddTask={() => handleStageAddTask(stage.name)}
+                      onTaskClick={(task) => handleTaskClick(task.title)}
                     />
                   );
                 })}
@@ -225,7 +289,7 @@ const ProjectDetail = () => {
                 <p className="text-sm text-muted-foreground mb-4">
                   Upload design files, contracts, and other documents
                 </p>
-                <Button className="gap-2">
+                <Button className="gap-2" onClick={handleUploadFiles}>
                   <Upload className="h-4 w-4" />
                   Upload Files
                 </Button>

@@ -8,13 +8,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import { User, Mail, Phone, Building2, Shield, Save } from 'lucide-react';
 import { ROLE_INFO } from '@/types/auth';
 
 const Profile = () => {
   const { user } = useAuth();
-  const { toast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
     name: user?.name || '',
@@ -28,9 +27,23 @@ const Profile = () => {
   const initials = user.name.split(' ').map(n => n[0]).join('');
 
   const handleSave = () => {
-    toast({
-      title: 'Profile Updated',
-      description: 'Your profile information has been saved.',
+    if (!formData.name.trim()) {
+      toast.error('Name cannot be empty');
+      return;
+    }
+    if (!formData.email.trim()) {
+      toast.error('Email cannot be empty');
+      return;
+    }
+    toast.success('Profile updated successfully');
+    setIsEditing(false);
+  };
+
+  const handleCancel = () => {
+    setFormData({
+      name: user.name,
+      email: user.email,
+      contactNo: user.contactNo || '',
     });
     setIsEditing(false);
   };
@@ -158,7 +171,7 @@ const Profile = () => {
 
             {isEditing && (
               <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={() => setIsEditing(false)}>
+                <Button variant="outline" onClick={handleCancel}>
                   Cancel
                 </Button>
               </div>

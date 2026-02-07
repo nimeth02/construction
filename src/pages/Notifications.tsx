@@ -1,20 +1,24 @@
 import { useState } from 'react';
 import { Bell, CheckCheck, Clock, CheckCircle2, AlertCircle, MessageSquare } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { SearchInput, FilterTabs, EmptyState, SectionContainer } from '@/components/common';
+import { toast } from 'sonner';
 import { mockNotifications } from '@/data/mockData';
-import type { NotificationType } from '@/types';
+import type { Notification, NotificationType } from '@/types';
 import { cn } from '@/lib/utils';
 
 const Notifications = () => {
+  const navigate = useNavigate();
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [typeFilter, setTypeFilter] = useState<NotificationType | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [notifications, setNotifications] = useState<Notification[]>(mockNotifications);
 
-  const filteredNotifications = mockNotifications.filter(notification => {
+  const filteredNotifications = notifications.filter(notification => {
     const matchesRead = filter === 'all' || !notification.isRead;
     const matchesType = typeFilter === 'all' || notification.type === typeFilter;
     const matchesSearch = notification.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -22,7 +26,7 @@ const Notifications = () => {
     return matchesRead && matchesType && matchesSearch;
   });
 
-  const unreadCount = mockNotifications.filter(n => !n.isRead).length;
+  const unreadCount = notifications.filter(n => !n.isRead).length;
 
   const iconMap: Record<NotificationType, React.ComponentType<{ className?: string }>> = {
     task_assigned: Bell,
@@ -53,6 +57,30 @@ const Notifications = () => {
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   };
 
+  const handleMarkAllRead = () => {
+    setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+    toast.success('All notifications marked as read');
+  };
+
+  const handleNotificationClick = (notification: Notification) => {
+    // Mark as read
+    setNotifications(prev => prev.map(n => 
+      n.id === notification.id ? { ...n, isRead: true } : n
+    ));
+
+    // Navigate if project-linked
+    if (notification.projectId) {
+      navigate(`/projects/${notification.projectId}`);
+    } else if (notification.taskId) {
+      navigate('/tasks');
+    }
+  };
+
+  const handleViewProject = (e: React.MouseEvent, projectId: string) => {
+    e.stopPropagation();
+    navigate(`/projects/${projectId}`);
+  };
+
   const filterOptions = [
     { value: 'all' as const, label: 'All' },
     { value: 'unread' as const, label: `Unread (${unreadCount})` },
@@ -76,7 +104,12 @@ const Notifications = () => {
               placeholder="Search notifications..."
               className="flex-1 sm:w-64"
             />
-            <Button variant="outline" className="gap-2">
+            <Button 
+              variant="outline" 
+              className="gap-2"
+              onClick={handleMarkAllRead}
+              disabled={unreadCount === 0}
+            >
               <CheckCheck className="h-4 w-4" />
               Mark all read
             </Button>
@@ -122,6 +155,7 @@ const Notifications = () => {
                         'flex gap-4 p-4 transition-colors hover:bg-muted/50 cursor-pointer',
                         !notification.isRead && 'bg-primary/5'
                       )}
+                      onClick={() => handleNotificationClick(notification)}
                     >
                       <div className={cn(
                         'flex h-10 w-10 shrink-0 items-center justify-center rounded-full',
@@ -147,7 +181,11 @@ const Notifications = () => {
                           </div>
                         </div>
                         {notification.projectId && (
-                          <Badge variant="outline" className="mt-2 text-xs">
+                          <Badge 
+                            variant="outline" 
+                            className="mt-2 text-xs cursor-pointer hover:bg-accent"
+                            onClick={(e) => handleViewProject(e, notification.projectId!)}
+                          >
                             View Project
                           </Badge>
                         )}

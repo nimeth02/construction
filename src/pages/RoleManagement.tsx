@@ -10,7 +10,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { 
   SectionContainer, 
   DataTable, 
-  RoleBadge, 
   type DataTableColumn 
 } from '@/components/common';
 import {
@@ -29,12 +28,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import { Shield, Plus, Edit, Save, UserCog } from 'lucide-react';
 import { ROLE_INFO, ROLE_PERMISSIONS, UserRole, Permission } from '@/types/auth';
 import { cn } from '@/lib/utils';
 
-// Mock data for admins
 interface AdminUser {
   id: string;
   name: string;
@@ -70,12 +68,15 @@ const permissionCategories = {
 };
 
 const RoleManagement = () => {
-  const { toast } = useToast();
   const [admins, setAdmins] = useState(mockAdmins);
   const [selectedRole, setSelectedRole] = useState<UserRole>('ADMIN');
   const [rolePermissions, setRolePermissions] = useState<Record<UserRole, Permission[]>>(ROLE_PERMISSIONS);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [newAdmin, setNewAdmin] = useState({ name: '', email: '', department: '' });
+  
+  // Edit admin state
+  const [editingAdmin, setEditingAdmin] = useState<AdminUser | null>(null);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
 
   const handleTogglePermission = (role: UserRole, permission: Permission) => {
     setRolePermissions(prev => {
@@ -88,19 +89,12 @@ const RoleManagement = () => {
   };
 
   const handleSavePermissions = () => {
-    toast({
-      title: 'Permissions Updated',
-      description: `${ROLE_INFO[selectedRole].label} permissions have been saved.`,
-    });
+    toast.success(`${ROLE_INFO[selectedRole].label} permissions have been saved.`);
   };
 
   const handleAddAdmin = () => {
     if (!newAdmin.name || !newAdmin.email) {
-      toast({
-        title: 'Error',
-        description: 'Please fill in all required fields.',
-        variant: 'destructive',
-      });
+      toast.error('Please fill in all required fields.');
       return;
     }
 
@@ -115,16 +109,31 @@ const RoleManagement = () => {
     ]);
     setNewAdmin({ name: '', email: '', department: '' });
     setIsAddDialogOpen(false);
-    toast({
-      title: 'Admin Added',
-      description: `${newAdmin.name} has been added as an Admin.`,
-    });
+    toast.success(`${newAdmin.name} has been added as an Admin.`);
   };
 
   const handleToggleAdminStatus = (adminId: string) => {
     setAdmins(admins.map(admin => 
       admin.id === adminId ? { ...admin, isActive: !admin.isActive } : admin
     ));
+    const admin = admins.find(a => a.id === adminId);
+    toast.success(`${admin?.name} has been ${admin?.isActive ? 'deactivated' : 'activated'}.`);
+  };
+
+  const handleEditAdmin = (admin: AdminUser) => {
+    setEditingAdmin({ ...admin });
+    setIsEditDialogOpen(true);
+  };
+
+  const handleSaveAdminEdit = () => {
+    if (!editingAdmin || !editingAdmin.name || !editingAdmin.email) {
+      toast.error('Please fill in all required fields.');
+      return;
+    }
+    setAdmins(prev => prev.map(a => a.id === editingAdmin.id ? editingAdmin : a));
+    setIsEditDialogOpen(false);
+    setEditingAdmin(null);
+    toast.success('Admin details updated successfully.');
   };
 
   const adminColumns: DataTableColumn<AdminUser>[] = [
@@ -158,7 +167,11 @@ const RoleManagement = () => {
       className: 'text-right',
       render: (admin) => (
         <div className="flex justify-end gap-2">
-          <Button variant="ghost" size="icon">
+          <Button 
+            variant="ghost" 
+            size="icon"
+            onClick={() => handleEditAdmin(admin)}
+          >
             <Edit className="h-4 w-4" />
           </Button>
           <Button 
@@ -195,9 +208,7 @@ const RoleManagement = () => {
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>Add New Admin</DialogTitle>
-                  <DialogDescription>
-                    Create a new administrator account
-                  </DialogDescription>
+                  <DialogDescription>Create a new administrator account</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
                   <div className="space-y-2">
@@ -230,9 +241,7 @@ const RoleManagement = () => {
                   </div>
                 </div>
                 <DialogFooter>
-                  <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>
-                    Cancel
-                  </Button>
+                  <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>Cancel</Button>
                   <Button onClick={handleAddAdmin}>Add Admin</Button>
                 </DialogFooter>
               </DialogContent>
@@ -247,6 +256,49 @@ const RoleManagement = () => {
             className="border-0"
           />
         </SectionContainer>
+
+        {/* Edit Admin Dialog */}
+        <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Edit Admin</DialogTitle>
+              <DialogDescription>Update admin details</DialogDescription>
+            </DialogHeader>
+            {editingAdmin && (
+              <div className="space-y-4 py-4">
+                <div className="space-y-2">
+                  <Label htmlFor="editName">Full Name</Label>
+                  <Input
+                    id="editName"
+                    value={editingAdmin.name}
+                    onChange={(e) => setEditingAdmin({ ...editingAdmin, name: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="editEmail">Email</Label>
+                  <Input
+                    id="editEmail"
+                    type="email"
+                    value={editingAdmin.email}
+                    onChange={(e) => setEditingAdmin({ ...editingAdmin, email: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="editDepartment">Department</Label>
+                  <Input
+                    id="editDepartment"
+                    value={editingAdmin.department}
+                    onChange={(e) => setEditingAdmin({ ...editingAdmin, department: e.target.value })}
+                  />
+                </div>
+              </div>
+            )}
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>Cancel</Button>
+              <Button onClick={handleSaveAdminEdit}>Save Changes</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         {/* Permission Management Section */}
         <SectionContainer

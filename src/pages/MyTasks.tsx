@@ -6,6 +6,8 @@ import { mockTasks } from '@/data/mockData';
 import { TaskCard } from '@/components/tasks/TaskCard';
 import { StatCard } from '@/components/dashboard/StatCard';
 import { SearchInput, FilterTabs, EmptyState } from '@/components/common';
+import { toast } from 'sonner';
+import type { Task, TaskStatus } from '@/types';
 
 const MyTasks = () => {
   const { user } = useAuth();
@@ -13,13 +15,14 @@ const MyTasks = () => {
   const [statusFilter, setStatusFilter] = useState<string>('all');
 
   // Filter tasks assigned to the current user
-  const myTasks = mockTasks.filter(task => 
+  const initialTasks = mockTasks.filter(task => 
     task.assignedUserId === user?.userId || 
-    // For demo purposes, show tasks assigned to 'user-1' role users
     (user?.role === 'USER' && task.assignedUserId === 'user-1')
   );
 
-  const filteredTasks = myTasks.filter(task => {
+  const [tasks, setTasks] = useState<Task[]>(initialTasks);
+
+  const filteredTasks = tasks.filter(task => {
     const matchesSearch = task.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       task.description?.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesStatus = statusFilter === 'all' || task.status === statusFilter;
@@ -27,10 +30,10 @@ const MyTasks = () => {
   });
 
   const taskCounts = {
-    all: myTasks.length,
-    pending: myTasks.filter(t => t.status === 'pending').length,
-    in_progress: myTasks.filter(t => t.status === 'in_progress').length,
-    done: myTasks.filter(t => t.status === 'done').length,
+    all: tasks.length,
+    pending: tasks.filter(t => t.status === 'pending').length,
+    in_progress: tasks.filter(t => t.status === 'in_progress').length,
+    done: tasks.filter(t => t.status === 'done').length,
   };
 
   const filterOptions = [
@@ -39,6 +42,28 @@ const MyTasks = () => {
     { value: 'in_progress', label: 'In Progress', count: taskCounts.in_progress },
     { value: 'done', label: 'Done', count: taskCounts.done },
   ];
+
+  const handleMarkDone = (task: Task) => {
+    setTasks(prev => prev.map(t => t.id === task.id ? { ...t, status: 'done' as TaskStatus } : t));
+    toast.success(`"${task.title}" marked as done`);
+  };
+
+  const handleEdit = (task: Task) => {
+    toast.info(`Edit task "${task.title}" coming soon`, {
+      description: 'Feature ready for backend integration',
+    });
+  };
+
+  const handleReassign = (task: Task) => {
+    toast.info(`Reassign "${task.title}" coming soon`, {
+      description: 'Feature ready for backend integration',
+    });
+  };
+
+  const handleRequestRework = (task: Task) => {
+    setTasks(prev => prev.map(t => t.id === task.id ? { ...t, status: 'pending' as TaskStatus } : t));
+    toast.warning(`Rework requested for "${task.title}"`);
+  };
 
   return (
     <AppLayout 
@@ -101,7 +126,14 @@ const MyTasks = () => {
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filteredTasks.map((task) => (
-              <TaskCard key={task.id} task={task} />
+              <TaskCard
+                key={task.id}
+                task={task}
+                onMarkDone={() => handleMarkDone(task)}
+                onEdit={() => handleEdit(task)}
+                onReassign={() => handleReassign(task)}
+                onRequestRework={() => handleRequestRework(task)}
+              />
             ))}
           </div>
         )}
