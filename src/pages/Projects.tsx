@@ -24,13 +24,29 @@ const Projects = () => {
   const [statusFilter, setStatusFilter] = useState<ProjectStatus | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [sortBy, setSortBy] = useState('newest');
 
-  const filteredProjects = mockProjects.filter(project => {
-    const matchesStatus = statusFilter === 'all' || project.status === statusFilter;
-    const matchesSearch = project.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      project.clientName.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesStatus && matchesSearch;
-  });
+  const filteredProjects = mockProjects
+    .filter(project => {
+      const matchesStatus = statusFilter === 'all' || project.status === statusFilter;
+      const matchesSearch = project.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        project.clientName.toLowerCase().includes(searchQuery.toLowerCase());
+      return matchesStatus && matchesSearch;
+    })
+    .sort((a, b) => {
+      switch (sortBy) {
+        case 'newest':
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        case 'oldest':
+          return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+        case 'deadline':
+          return new Date(a.upcomingDeadline || '9999').getTime() - new Date(b.upcomingDeadline || '9999').getTime();
+        case 'progress':
+          return b.progress - a.progress;
+        default:
+          return 0;
+      }
+    });
 
   const projectCounts = {
     all: mockProjects.length,
@@ -65,7 +81,7 @@ const Projects = () => {
               className="flex-1 sm:w-64"
             />
             
-            <Select defaultValue="newest">
+            <Select value={sortBy} onValueChange={setSortBy}>
               <SelectTrigger className="w-32">
                 <Filter className="mr-2 h-4 w-4" />
                 <SelectValue placeholder="Sort" />
