@@ -94,13 +94,13 @@ const Settings = () => {
     <AppLayout title="Settings" subtitle="Configure your workspace">
       <Tabs defaultValue="general" className="space-y-6">
         <TabsList>
-          <TabsTrigger value="general">General</TabsTrigger>
+          {/* <TabsTrigger value="general">General</TabsTrigger> */}
           <TabsTrigger value="appearance">Appearance</TabsTrigger>
           <TabsTrigger value="notifications">Notifications</TabsTrigger>
           <TabsTrigger value="security">Security</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="general" className="space-y-6">
+        {/* <TabsContent value="general" className="space-y-6">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -158,7 +158,7 @@ const Settings = () => {
               </Button>
             </CardContent>
           </Card>
-        </TabsContent>
+        </TabsContent> */}
 
         <TabsContent value="appearance" className="space-y-6">
           <Card>
