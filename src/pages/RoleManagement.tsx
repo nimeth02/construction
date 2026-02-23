@@ -301,7 +301,7 @@ const RoleManagement = () => {
         </Dialog>
 
         {/* Permission Management Section */}
-        <SectionContainer
+        {/* <SectionContainer
           title="Role Permissions"
           description="Configure permissions for each role"
           icon={Shield}
@@ -356,10 +356,10 @@ const RoleManagement = () => {
               </div>
             ))}
           </div>
-        </SectionContainer>
+        </SectionContainer> */}
 
         {/* Role Overview */}
-        <div className="grid gap-4 md:grid-cols-3">
+        {/* <div className="grid gap-4 md:grid-cols-3">
           {(Object.keys(ROLE_INFO) as UserRole[]).map((role) => {
             const info = ROLE_INFO[role];
             const permCount = rolePermissions[role]?.length || 0;
@@ -388,7 +388,7 @@ const RoleManagement = () => {
               </Card>
             );
           })}
-        </div>
+        </div> */}
       </div>
     </AppLayout>
   );
