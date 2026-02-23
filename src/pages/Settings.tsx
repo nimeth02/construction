@@ -92,7 +92,7 @@ const Settings = () => {
 
   return (
     <AppLayout title="Settings" subtitle="Configure your workspace">
-      <Tabs defaultValue="general" className="space-y-6">
+      <Tabs defaultValue="appearance" className="space-y-6">
         <TabsList>
           {/* <TabsTrigger value="general">General</TabsTrigger> */}
           <TabsTrigger value="appearance">Appearance</TabsTrigger>
